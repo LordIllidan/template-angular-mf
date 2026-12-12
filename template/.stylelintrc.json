@@ -1,0 +1,101 @@
+{
+  "extends": ["stylelint-config-standard-scss"],
+  "plugins": ["./tools/stylelint/reduced-motion.mjs"],
+  "rules": {
+    "color-no-hex": [
+      true,
+      {
+        "message": "No hard-coded colors. Use Material system tokens, e.g. var(--mat-sys-primary)."
+      }
+    ],
+    "color-named": [
+      "never",
+      {
+        "message": "No hard-coded colors. Use Material system tokens, e.g. var(--mat-sys-primary)."
+      }
+    ],
+    "function-disallowed-list": [
+      ["rgb", "rgba", "hsl", "hsla"],
+      {
+        "message": "No hard-coded colors. Use Material system tokens, e.g. var(--mat-sys-primary)."
+      }
+    ],
+    "declaration-property-value-allowed-list": [
+      {
+        "/^font(-family|-size|-weight)?$/": ["/^var[(]--mat-sys-/", "inherit"],
+        "/^(line-height|letter-spacing)$/": ["/^var[(]--mat-sys-/", "inherit", "normal"]
+      },
+      {
+        "message": "Typography comes from the theme: use a type-scale token, e.g. font: var(--mat-sys-body-medium). Tokens use rem, so text scales with user settings (WCAG 1.4.4)."
+      }
+    ],
+    "declaration-property-value-disallowed-list": [
+      { "/^outline(-width|-style)?$/": ["none", "0", "/^0 /"] },
+      {
+        "message": "Removing the focus outline hides keyboard focus (WCAG 2.4.7). Restyle it with :focus-visible and theme tokens instead."
+      }
+    ],
+    "unit-disallowed-list": [
+      ["pt", "pc", "cm", "mm", "in", "Q"],
+      { "message": "Print units do not belong in screen styles. Use rem, px or %." }
+    ],
+    "declaration-no-important": [
+      true,
+      {
+        "message": "!important fights the theme. Raise specificity locally or use Material overrides."
+      }
+    ],
+    "at-rule-disallowed-list": [
+      ["import", "extend"],
+      {
+        "message": "@import is deprecated in Sass: use @use. @extend leaks selectors across files: use a mixin or a class."
+      }
+    ],
+    "selector-max-id": [0, { "message": "Do not style by id. Use a class." }],
+    "selector-max-specificity": [
+      "0,3,0",
+      { "message": "Selector too specific. Use one class per element (BEM-like), not chains." }
+    ],
+    "selector-max-compound-selectors": [
+      3,
+      { "message": "Selector chain too long. Put a class on the element you style." }
+    ],
+    "selector-no-qualifying-type": [
+      true,
+      { "message": "Do not qualify classes with element types (a.link). Use the class alone." }
+    ],
+    "selector-max-universal": [
+      0,
+      { "message": "Universal selectors (*) are slow and leak. Use a class." }
+    ],
+    "max-nesting-depth": [3, { "message": "Nesting deeper than 3 levels. Flatten with a class." }],
+    "selector-disallowed-list": [
+      ["/[.](mat-mdc|mdc|cdk)-/"],
+      {
+        "message": "Material/CDK internal classes are private API and change between versions. Use mat.*-overrides mixins or --mat-sys-* tokens."
+      }
+    ],
+    "selector-pseudo-element-disallowed-list": [
+      ["ng-deep"],
+      {
+        "message": "::ng-deep leaks styles into other components and remotes. Use Material overrides mixins (mat.*-overrides) or CSS custom properties."
+      }
+    ],
+    "selector-pseudo-class-disallowed-list": [
+      ["host-context"],
+      {
+        "message": ":host-context couples a component to where it is used (shell vs remote). Use an input() or a CSS custom property."
+      }
+    ],
+    "selector-pseudo-element-no-unknown": [true, { "ignorePseudoElements": ["ng-deep"] }],
+    "selector-type-no-unknown": [true, { "ignore": ["custom-elements"] }],
+    "local/motion-respects-reduced-motion": true
+  },
+  "overrides": [
+    {
+      "files": ["**/*.ts"],
+      "customSyntax": "postcss-angular",
+      "rules": { "no-empty-source": null }
+    }
+  ]
+}

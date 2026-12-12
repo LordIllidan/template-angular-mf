@@ -1,0 +1,39 @@
+[% if app_kind == 'shell' -%]
+// Shell entry point. Order matters: federation must be initialised BEFORE any Angular code is
+// imported, otherwise shared packages get loaded twice. Only framework-free modules may be
+// imported statically here.
+import { initFederation } from '@angular-architects/native-federation';
+import { loadRemotesConfig, toFederationManifest } from './app/core/remotes/remotes-config';
+
+async function start(): Promise<void> {
+  const remotes = await loadRemotesConfig({
+    fetchFn: (url) => fetch(url),
+    search: window.location.search,
+    storage: window.localStorage,
+  });
+  const federation = await initFederation(toFederationManifest(remotes), {
+    hostRemoteEntry: { url: './remoteEntry.json' },
+  });
+  const { bootstrap } = await import('./bootstrap');
+  await bootstrap({ remotes, loadRemoteModule: federation.loadRemoteModule });
+}
+
+start().catch((err: unknown) => {
+  console.error('[shell] failed to start', err);
+});
+[%- else -%]
+// Remote entry point for STANDALONE mode (`just dev`). When composed into the shell, only the
+// modules listed in federation.config.mjs `exposes` are loaded; this file is not used.
+import { initFederation } from '@angular-architects/native-federation';
+
+initFederation(
+  {},
+  {
+    hostRemoteEntry: { url: './remoteEntry.json' },
+  },
+)
+  .then(() => import('./bootstrap'))
+  .catch((err: unknown) => {
+    console.error('[[ federation_name ]]: failed to start', err);
+  });
+[%- endif %]

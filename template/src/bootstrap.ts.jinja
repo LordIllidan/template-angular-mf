@@ -1,0 +1,16 @@
+import { bootstrapApplication } from '@angular/platform-browser';
+import { App } from './app/app';
+[% if app_kind == 'shell' -%]
+import { appConfig } from './app/app.config';
+import type { ShellContext } from './app/core/remotes/shell-context';
+
+export function bootstrap(context: ShellContext): Promise<unknown> {
+  return bootstrapApplication(App, appConfig(context));
+}
+[%- else -%]
+import { appConfig } from './app/app.config';
+
+bootstrapApplication(App, appConfig).catch((err: unknown) => {
+  console.error(err);
+});
+[%- endif %]

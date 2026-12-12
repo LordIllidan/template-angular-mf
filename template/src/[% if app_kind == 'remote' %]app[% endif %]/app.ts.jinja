@@ -1,0 +1,39 @@
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
+import { MatToolbarModule } from '@angular/material/toolbar';
+
+/**
+ * Standalone harness used ONLY when the remote runs on its own (`just dev`).
+ * In production the shell renders the routes from remote-entry/remote.routes.ts inside its layout,
+ * so do not put product UI here.
+ */
+@Component({
+  selector: '[[ selector_prefix ]]-root',
+  imports: [RouterOutlet, MatToolbarModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <mat-toolbar class="toolbar">
+      <span>[[ display_name ]]</span>
+      <span class="badge" data-testid="standalone-badge">tryb standalone</span>
+    </mat-toolbar>
+    <main class="content">
+      <router-outlet />
+    </main>
+  `,
+  styles: `
+    .toolbar {
+      gap: 12px;
+      background: var(--mat-sys-surface-container);
+    }
+
+    .badge {
+      font: var(--mat-sys-label-medium);
+      color: var(--mat-sys-on-surface-variant);
+    }
+
+    .content {
+      padding: 24px;
+    }
+  `,
+})
+export class App {}

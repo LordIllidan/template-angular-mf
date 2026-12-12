@@ -1,0 +1,7 @@
+# ZAP baseline rules (dast.yml). Format: <rule id><TAB><IGNORE|WARN|FAIL><TAB><name>.
+# Unlisted rules use ZAP defaults (WARN; warnings do not fail the job because of -I).
+# Promote a rule to FAIL once the app complies, so regressions break the build.
+10021	FAIL	X-Content-Type-Options header missing
+[% if app_kind == 'shell' %]10020	FAIL	Anti-clickjacking header missing[% else %]10020	WARN	Anti-clickjacking header missing (remote assets are loaded by the shell, not framed)[% endif %]
+10038	FAIL	Content Security Policy header not set
+10035	IGNORE	Strict-Transport-Security (TLS and HSTS are set by the ingress / gateway)

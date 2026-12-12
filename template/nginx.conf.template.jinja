@@ -1,0 +1,49 @@
+# Rendered by the nginx image entrypoint (envsubst) into /etc/nginx/conf.d/default.conf.
+# nginx does NOT inherit add_header into a location that sets its own headers, so the security headers
+# are repeated in every location (generated from one definition in the template).
+#
+# Content-Security-Policy (CSP_REMOTE_ORIGINS = space-separated origins of the remotes, set per environment):
+# - script-src: own bundles + remote bundles + blob: (es-module-shims, used by Native Federation, loads
+#   rewritten modules from same-page blob: URLs); no inline scripts (inline critical CSS is disabled).
+# - style-src 'unsafe-inline': Angular adds component styles as <style> elements.
+# - connect-src: same-origin /api and /bff via the gateway + remoteEntry.json of the remotes.
+[% set headers %]
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' blob: ${CSP_REMOTE_ORIGINS}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' ${CSP_REMOTE_ORIGINS}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" always;
+[%- if app_kind == 'shell' %]
+    add_header X-Frame-Options DENY always;
+[%- else %]
+    add_header Access-Control-Allow-Origin "${CORS_ALLOW_ORIGIN}" always;
+[%- endif %]
+[%- endset -%]
+server {
+  listen 8080;
+  server_name _;
+  root /usr/share/nginx/html;
+
+  # Federation metadata and runtime config: always revalidate.
+  location ~* ^/(remoteEntry\.json|remotes\.json|index\.html)$ {
+    add_header Cache-Control "no-cache" always;
+[[ headers ]]
+  }
+
+  # Hashed bundles: cache forever.
+  location ~* \.(js|mjs|css|woff2?|png|svg|ico)$ {
+    add_header Cache-Control "public, max-age=31536000, immutable" always;
+[[ headers ]]
+  }
+
+  # SPA fallback
+  location / {
+[[ headers ]]
+    try_files $uri $uri/ /index.html;
+  }
+
+  location = /healthz {
+    access_log off;
+    add_header Content-Type text/plain;
+    return 200 "ok\n";
+  }
+}

@@ -1,0 +1,115 @@
+// Architecture convention tests (run: `just arch`). Plain node:test, no framework, fast.
+// They cover rules that ESLint and dependency-cruiser cannot express (folder layout, naming,
+// required tests). Each failure message says how to fix it. See ARCHITECTURE.md#layers.
+//
+// Exemption: put `// arch-exempt: <rule> -- <reason>` in a file to skip one rule for it.
+// Exemptions are reviewed by humans; prefer fixing the code.
+import { readFileSync } from 'node:fs';
+import { basename, dirname, join, relative, sep } from 'node:path';
+import { describe, it } from 'node:test';
+import { APP, ROOT, exempt, expectNone, rel, walk } from './support.mjs';
+
+const files = walk(APP);
+const sources = files.filter((f) => f.endsWith('.ts') && !f.endsWith('.spec.ts'));
+
+describe('naming', () => {
+  it('file and folder names are kebab-case', () => {
+    const bad = files
+      .map(rel)
+      .filter((f) => !/^[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+)*$/.test(basename(f)));
+    expectNone(bad, 'Rename to kebab-case, e.g. user-list-page.ts (Angular style guide).');
+  });
+
+  it('no barrel files (index.ts)', () => {
+    const bad = files.filter((f) => basename(f) === 'index.ts').map(rel);
+    expectNone(
+      bad,
+      'Barrels hide dependencies, create cycles and break tree-shaking. Import the file directly.',
+    );
+  });
+});
+
+describe('feature layout', () => {
+  const FEATURE_FOLDERS = new Set(['pages', 'ui', 'data-access', 'model']);
+  const featuresDir = join(APP, 'features');
+
+  it('features contain only pages/, ui/, data-access/, model/ and *.routes.ts', () => {
+    const bad = files
+      .filter((f) => f.startsWith(featuresDir + sep))
+      .filter((f) => {
+        const parts = relative(featuresDir, f).split(sep);
+        if (parts.length === 2) return !/\.routes(\.spec)?\.ts$/.test(parts[1] ?? '');
+        return !FEATURE_FOLDERS.has(parts[1] ?? '');
+      })
+      .map(rel);
+    expectNone(
+      bad,
+      'Put code into features/<name>/{pages,ui,data-access,model}/ (see ARCHITECTURE.md#layers). ' +
+        'Code used by several features goes to src/app/shared or src/app/core.',
+    );
+  });
+
+  it('ui/ components are presentational (no inject())', () => {
+    const bad = sources
+      .filter((f) => f.includes(`${sep}ui${sep}`) && /\binject\(/.test(readFileSync(f, 'utf8')))
+      .filter((f) => !exempt(f, 'ui-no-inject'))
+      .map(rel);
+    expectNone(
+      bad,
+      'ui/ components get data via input() and emit output(). Inject services in the page instead.',
+    );
+  });
+});
+
+describe('tests exist', () => {
+  // Pure declarations (types, routes, app config) are covered by the tests that use them.
+  const NO_SPEC_NEEDED = /(\.routes|\.config|\.model)\.ts$|\/model\//;
+
+  it('every source file in src/app has a sibling *.spec.ts', () => {
+    const specs = new Set(files.filter((f) => f.endsWith('.spec.ts')));
+    const bad = sources
+      .filter((f) => !NO_SPEC_NEEDED.test(rel(f)))
+      .filter((f) => !specs.has(f.replace(/\.ts$/, '.spec.ts')))
+      .filter((f) => !exempt(f, 'spec-required'))
+      .map(rel);
+    expectNone(
+      bad,
+      'Add a sibling <name>.spec.ts that tests behaviour (not only "should create"). ' +
+        'Pure type/token files may carry `// arch-exempt: spec-required -- <reason>`.',
+    );
+  });
+});
+[% if app_kind == 'remote' %]
+describe('federation contract', () => {
+  it('remote-entry/ contains only the exposed routes file and its spec', () => {
+    const dir = join(APP, 'remote-entry');
+    const bad = files
+      .filter((f) => dirname(f) === dir)
+      .map((f) => basename(f))
+      .filter((n) => !['remote.routes.ts', 'remote.routes.spec.ts'].includes(n));
+    expectNone(
+      bad,
+      'remote-entry/ is the public contract (docs/contract.md). Put implementation into features/ ' +
+        'and only reference it from remote.routes.ts.',
+    );
+  });
+});
+[% else %]
+describe('runtime remotes config', () => {
+  it('public/remotes.json is valid and unambiguous', () => {
+    /** @type {{ name: string; remoteEntry: string; routePath: string }[]} */
+    const remotes = JSON.parse(readFileSync(join(ROOT, 'public', 'remotes.json'), 'utf8'));
+    const problems = [];
+    const seen = new Set();
+    for (const r of remotes) {
+      if (!/^[a-z][a-z0-9-]*$/.test(r.name)) problems.push(`${r.name}: name must be kebab-case`);
+      if (!r.remoteEntry.endsWith('/remoteEntry.json')) {
+        problems.push(`${r.name}: remoteEntry must end with /remoteEntry.json`);
+      }
+      if (seen.has(r.routePath)) problems.push(`${r.name}: duplicate routePath "${r.routePath}"`);
+      seen.add(r.routePath);
+    }
+    expectNone(problems, 'Fix public/remotes.json (format: docs/contract.md).');
+  });
+});
+[% endif -%]

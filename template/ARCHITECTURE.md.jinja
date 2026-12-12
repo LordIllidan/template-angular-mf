@@ -1,0 +1,75 @@
+# Architecture
+
+## Place in the system
+
+[%- if app_kind == 'shell' %]
+
+```text
+browser ─► shell ([[ project_name ]])                       public/remotes.json (runtime, per environment)
+             ├─ layout, navigation, auth (later), error pages
+             └─ /<routePath> ─► remote "<name>" ./routes  ◄── loaded via Native Federation (import maps)
+```
+
+The shell owns the layout and the registry of remotes. It never imports remote code at build time.
+[%- else %]
+
+```text
+browser ─► shell ─► /[[ route_path ]] ─► this remote "[[ federation_name ]]" (exposes ./routes)
+                                          └─ features ─► BFF / API gateway (HTTP)
+```
+
+The shell mounts `routes` from `src/app/remote-entry/remote.routes.ts` under `/[[ route_path ]]`.
+In development the remote also runs standalone (`src/app/app*.ts` harness).
+[%- endif %]
+
+Shared singletons (one instance for the whole page): `@angular/*`, `@angular/material`, `@angular/cdk`,
+`rxjs`, `tslib` and every other package in `dependencies` (see `federation.config.mjs`).
+
+## Layers
+
+```text
+src/
+  main.ts, bootstrap.ts   entry      Federation init + Angular bootstrap. Nothing else.
+  app/
+    app*.ts               app        Root component, root providers, top-level routes.
+    core/                 core       App-wide singletons (config, interceptors, error handling[% if app_kind == 'shell' %], remotes registry[% endif %]).
+    shared/               shared     Reusable UI components, pipes, pure utils. Knows nothing about features.
+    features/<name>/      feature    A user-facing capability:
+      data-access/                     services/stores, HTTP, DTO -> view model mapping
+      ui/                              presentational components (inputs/outputs only)
+      pages/                           routed containers (inject data-access, render ui)
+      model/                           types and pure functions (imports nothing from the app)
+      <name>.routes.ts                 optional feature routes
+[%- if app_kind == 'remote' %]
+    remote-entry/         remote-entry  PUBLIC contract exposed to the shell (routes).
+[%- endif %]
+```
+
+Allowed dependencies (enforced by `eslint-plugin-boundaries`, see `eslint.config.mjs`):
+
+| from \ to | entry | app | core | shared | feature | remote-entry |
+|---|---|---|---|---|---|---|
+| entry | ✓ | ✓ | ✓ | | | |
+| app | | ✓ | ✓ | ✓ | ✓ | ✓ |
+| core | | | ✓ | ✓ | | |
+| feature | | | ✓ | ✓ | same feature only | |
+| shared | | | | ✓ | | |
+| remote-entry | | | ✓ | ✓ | ✓ | ✓ |
+
+Inside a feature (enforced by `.dependency-cruiser.cjs`): `pages -> ui, data-access, model`;
+`data-access -> model`; `ui -> model` (never data-access or pages); `model -> nothing`.
+Plus, for the whole graph: no cycles, no orphan files, no undeclared or dev-only packages in
+production code. Folder layout, naming, "every file has a spec" and the presentational `ui/` rule are
+checked by `tests/architecture/conventions.test.mjs`. Run all of it with `just arch`;
+`just arch-graph` prints the module graph (Mermaid).
+
+Why: features stay independently changeable (agents copy existing patterns, so cross-feature coupling
+would spread), and the remote's public surface is one file.
+
+## Conventions
+
+- Standalone components, `ChangeDetectionStrategy.OnPush`, signals (`input()`, `output()`, `signal`,
+  `computed`), built-in control flow (`@if`, `@for`). Zoneless (Angular default).
+- Parse untrusted data at the boundary (HTTP responses, JSON config) into typed models.
+- Runtime configuration via `public/*.json`, never build-time environment files.
+- UI texts in Polish; code, comments and docs in English.

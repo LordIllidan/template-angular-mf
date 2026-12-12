@@ -1,0 +1,10 @@
+dist
+coverage
+node_modules
+.angular
+playwright-report
+test-results
+pnpm-lock.yaml
+.copier-answers.yml
+# Markdown is written for agents/humans and contains tables; not formatted by Prettier.
+*.md

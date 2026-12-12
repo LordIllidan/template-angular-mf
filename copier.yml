@@ -1,0 +1,98 @@
+# Copier template: Angular 22 + Native Federation v4 (shell host or remote micro-frontend)
+# Usage:
+#   copier copy --trust <path-or-git-url>/templates/angular-mf ./my-repo
+#   copier update --trust            # inside a generated repo, to pull template improvements
+_min_copier_version: "9.4.0"
+_subdirectory: template
+_answers_file: .copier-answers.yml
+# Custom delimiters: Angular templates and GitHub Actions use {{ }} themselves.
+_envops:
+  block_start_string: "[%"
+  block_end_string: "%]"
+  variable_start_string: "[["
+  variable_end_string: "]]"
+  comment_start_string: "[#"
+  comment_end_string: "#]"
+  keep_trailing_newline: true
+
+app_kind:
+  type: str
+  help: Which kind of app is this repo?
+  choices:
+    Shell (host that composes remotes): shell
+    Remote (domain micro-frontend): remote
+  default: remote
+
+project_name:
+  type: str
+  help: Repo / package name (kebab-case), e.g. mfe-orders or shell-app
+  default: "[[ 'shell-app' if app_kind == 'shell' else 'mfe-example' ]]"
+  validator: >-
+    [% if not (project_name | regex_search('^[a-z][a-z0-9-]*[a-z0-9]$')) %]
+    must be kebab-case: lowercase letters, digits and dashes
+    [% endif %]
+
+federation_name:
+  type: str
+  help: Federation name (unique in the system, used in remotes.json and import maps)
+  default: "[[ 'shell' if app_kind == 'shell' else project_name | replace('mfe-', '') ]]"
+  validator: >-
+    [% if not (federation_name | regex_search('^[a-z][a-z0-9-]*$')) %]
+    must be lowercase letters, digits and dashes
+    [% endif %]
+
+display_name:
+  type: str
+  help: Human-readable name shown in navigation / title
+  default: "[[ 'Portal' if app_kind == 'shell' else federation_name | capitalize ]]"
+
+domain:
+  type: str
+  help: Business domain / bounded context this app belongs to (e.g. orders, claims)
+  default: "[[ 'platform' if app_kind == 'shell' else federation_name ]]"
+
+route_path:
+  type: str
+  help: URL path under which the shell mounts this remote (without leading slash)
+  default: "[[ federation_name ]]"
+  when: "[[ app_kind == 'remote' ]]"
+
+selector_prefix:
+  type: str
+  help: Angular component selector prefix
+  default: "[[ 'app' if app_kind == 'shell' else federation_name | replace('-', '') ]]"
+  validator: >-
+    [% if not (selector_prefix | regex_search('^[a-z][a-z0-9]*$')) %]
+    must be lowercase alphanumeric
+    [% endif %]
+
+dev_port:
+  type: int
+  help: Local dev server port (each repo should get a unique default)
+  default: "[[ 4200 if app_kind == 'shell' else 4201 ]]"
+
+owner:
+  type: str
+  help: Owning team (Backstage group / CODEOWNERS), e.g. team-orders
+  default: team-platform
+
+github_org:
+  type: str
+  help: GitHub organization (for CODEOWNERS / catalog links)
+  default: my-org
+
+system_name:
+  type: str
+  help: System this app belongs to (Backstage system / system wrapper repo name)
+  default: my-system
+
+description:
+  type: str
+  help: One-line description
+  default: "[[ display_name ]] [[ 'shell (host application)' if app_kind == 'shell' else 'micro-frontend' ]]"
+
+_exclude:
+  - "copier.yml"
+  - ".git"
+  - "node_modules"
+  - "~*"

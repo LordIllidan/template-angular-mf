@@ -1,0 +1,21 @@
+# syntax=docker/dockerfile:1
+# Build stage
+FROM node:22-alpine AS build
+WORKDIR /app
+RUN corepack enable
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
+COPY . .
+RUN pnpm run build
+
+# Runtime stage: unprivileged nginx on port 8080
+FROM nginxinc/nginx-unprivileged:1.29-alpine
+COPY nginx.conf.template /etc/nginx/templates/default.conf.template
+COPY --from=build /app/dist/[[ project_name ]]/browser /usr/share/nginx/html
+# Space-separated origins of the remotes (CSP script-src/connect-src), set per environment.
+ENV CSP_REMOTE_ORIGINS=""
+[%- if app_kind == 'remote' %]
+# Origin of the shell allowed to load this remote (set per environment).
+ENV CORS_ALLOW_ORIGIN="*"
+[%- endif %]
+EXPOSE 8080

@@ -1,0 +1,10 @@
+import type { Routes } from '@angular/router';
+
+/** Mirrors how the shell mounts this remote: under '/[[ route_path ]]'. */
+export const standaloneRoutes: Routes = [
+  { path: '', pathMatch: 'full', redirectTo: '[[ route_path ]]' },
+  {
+    path: '[[ route_path ]]',
+    loadChildren: () => import('./remote-entry/remote.routes').then((m) => m.routes),
+  },
+];

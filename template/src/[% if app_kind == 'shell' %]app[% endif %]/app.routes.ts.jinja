@@ -1,0 +1,29 @@
+import type { Routes } from '@angular/router';
+import { authGuard } from './core/auth/auth-guard';
+import { remoteRoutes } from './core/remotes/remote-routes';
+import type { ShellContext } from './core/remotes/shell-context';
+
+export function buildRoutes(context: ShellContext): Routes {
+  return [
+    {
+      // Every page (and every remote) requires a signed-in user (BFF session, core/auth).
+      path: '',
+      canActivateChild: [authGuard],
+      children: [
+        {
+          path: '',
+          pathMatch: 'full',
+          title: '[[ display_name ]]',
+          loadComponent: () => import('./features/home/pages/home-page').then((m) => m.HomePage),
+        },
+        ...remoteRoutes(context.remotes, context.loadRemoteModule),
+        {
+          path: '**',
+          title: 'Nie znaleziono',
+          loadComponent: () =>
+            import('./features/not-found/pages/not-found-page').then((m) => m.NotFoundPage),
+        },
+      ],
+    },
+  ];
+}

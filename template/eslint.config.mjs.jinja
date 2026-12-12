@@ -1,0 +1,278 @@
+// @ts-check
+// ESLint is the main "deterministic guardrail" for agents and humans (docs/references/quality-gates.md).
+// Every rule message should tell the reader HOW to fix the root cause, not only what is wrong.
+// When a code review comment repeats, turn it into a rule here.
+import eslint from '@eslint/js';
+import { defineConfig } from 'eslint/config';
+import tseslint from 'typescript-eslint';
+import angular from 'angular-eslint';
+import boundaries from 'eslint-plugin-boundaries';
+import playwright from 'eslint-plugin-playwright';
+import rxjsX from 'eslint-plugin-rxjs-x';
+import vitest from '@vitest/eslint-plugin';
+
+const ARCHITECTURE_DOC = 'See ARCHITECTURE.md#layers.';
+
+export default defineConfig([
+  {
+    ignores: [
+      'dist/**',
+      'coverage/**',
+      '.angular/**',
+      'playwright-report/**',
+      'test-results/**',
+      'node_modules/**',
+      '*.config.mjs',
+      'scripts/**',
+      'tests/**',
+      '.claude/**',
+      '.dependency-cruiser.cjs',
+    ],
+  },
+  {
+    files: ['**/*.ts'],
+    extends: [
+      eslint.configs.recommended,
+      tseslint.configs.strictTypeChecked,
+      tseslint.configs.stylisticTypeChecked,
+      angular.configs.tsRecommended,
+      rxjsX.configs.recommended,
+    ],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    processor: angular.processInlineTemplates,
+    rules: {
+      '@angular-eslint/directive-selector': [
+        'error',
+        { type: 'attribute', prefix: '[[ selector_prefix ]]', style: 'camelCase' },
+      ],
+      '@angular-eslint/component-selector': [
+        'error',
+        { type: 'element', prefix: '[[ selector_prefix ]]', style: 'kebab-case' },
+      ],
+      '@angular-eslint/prefer-on-push-component-change-detection': 'error',
+      '@angular-eslint/prefer-signals': 'error',
+      '@angular-eslint/no-lifecycle-call': 'error',
+      '@angular-eslint/no-async-lifecycle-method': 'error',
+      '@angular-eslint/no-uncalled-signals': 'error',
+      '@angular-eslint/prefer-output-emitter-ref': 'error',
+      '@angular-eslint/consistent-component-styles': 'error',
+      '@angular-eslint/use-injectable-provided-in': 'error',
+      // Size/complexity limits keep files small enough for an agent to read and change safely.
+      // When a limit is hit, split the function/component; do not raise the limit.
+      complexity: ['error', 10],
+      'max-depth': ['error', 3],
+      'max-params': ['error', 4],
+      'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }],
+      'max-lines-per-function': ['error', { max: 60, skipBlankLines: true, skipComments: true }],
+      eqeqeq: ['error', 'always'],
+      'no-param-reassign': 'error',
+      'no-new-func': 'error',
+      '@typescript-eslint/switch-exhaustiveness-check': 'error',
+      '@typescript-eslint/prefer-readonly': 'error',
+      'rxjs-x/no-ignored-subscription': 'error',
+      'rxjs-x/no-unsafe-takeuntil': 'error',
+      '@typescript-eslint/explicit-module-boundary-types': 'error',
+      // Angular components/services are classes with decorators, possibly without members.
+      '@typescript-eslint/no-extraneous-class': ['error', { allowWithDecorator: true }],
+      '@typescript-eslint/consistent-type-imports': ['error', { fixStyle: 'inline-type-imports' }],
+      'no-console': ['error', { allow: ['error', 'warn'] }],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'CallExpression[callee.name="setTimeout"]',
+          message:
+            'Do not use setTimeout to fix timing issues. Fix the root cause: use signals/computed, ' +
+            'afterNextRender(), or await the real async operation.',
+        },
+        {
+          selector: 'TSAsExpression > TSAnyKeyword',
+          message: 'Casting to `any` hides type errors. Model the type or validate unknown data.',
+        },
+        {
+          selector: 'CallExpression[callee.property.name=/^bypassSecurityTrust/]',
+          message:
+            'bypassSecurityTrust* disables Angular XSS protection. Render data via bindings, ' +
+            'sanitize on the server, or get a security review and add an eslint-disable with reason.',
+        },
+        {
+          selector: 'AssignmentExpression[left.property.name=/^(innerHTML|outerHTML)$/]',
+          message:
+            'Direct innerHTML is an XSS sink. Use template bindings ({{ }} or [textContent]).',
+        },
+        {
+          selector: 'MemberExpression[object.name="document"][property.name=/^(write|writeln)$/]',
+          message: 'document.write is an XSS sink. Render via the template.',
+        },
+        {
+          selector: 'MemberExpression[property.name="nativeElement"]',
+          message:
+            'Direct DOM access bypasses Angular (SSR/zoneless/XSS). Use bindings, host bindings, ' +
+            'or Renderer2; in tests use fixture.debugElement / harnesses.',
+        },
+      ],
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@angular-architects/native-federation',
+              message:
+                'Federation APIs are used only in src/main.ts. In the shell use the ShellContext ' +
+                'loader (core/remotes); in remotes expose routes via remote-entry/remote.routes.ts.',
+            },
+          ],
+          patterns: [
+            {
+              group: ['**/environments/*'],
+              message:
+                'No build-time environment files: read runtime config (public/*.json) instead.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/main.ts'],
+    rules: { 'no-restricted-imports': 'off' },
+  },
+  {
+    files: ['**/*.spec.ts', 'src/testing/**/*.ts', 'e2e/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'off',
+      '@typescript-eslint/no-unsafe-assignment': 'off',
+      '@typescript-eslint/unbound-method': 'off',
+      'max-lines-per-function': 'off',
+      'no-restricted-syntax': 'off',
+    },
+  },
+  {
+    files: ['src/**/*.spec.ts'],
+    extends: [vitest.configs.recommended],
+    rules: {
+      'vitest/no-focused-tests': 'error',
+      'vitest/no-disabled-tests': 'error',
+      'vitest/expect-expect': 'error',
+      'vitest/no-conditional-expect': 'error',
+      'vitest/no-identical-title': 'error',
+      'vitest/valid-title': 'error',
+    },
+  },
+  {
+    files: ['e2e/**/*.ts'],
+    extends: [playwright.configs['flat/recommended']],
+    rules: {
+      'playwright/no-focused-test': 'error',
+      'playwright/no-skipped-test': 'error',
+      'playwright/no-wait-for-timeout': 'error',
+      'playwright/no-networkidle': 'error',
+      'playwright/no-force-option': 'error',
+      'playwright/prefer-web-first-assertions': 'error',
+      // Locate by role/label/test id (stable, user-facing), not CSS/XPath.
+      'playwright/no-raw-locators': 'error',
+    },
+  },
+  {
+    files: ['**/*.html'],
+    extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],
+    rules: {
+      '@angular-eslint/template/prefer-control-flow': 'error',
+      '@angular-eslint/template/prefer-self-closing-tags': 'error',
+      '@angular-eslint/template/no-any': 'error',
+      '@angular-eslint/template/no-inline-styles': 'error',
+      '@angular-eslint/template/button-has-type': 'error',
+      '@angular-eslint/template/prefer-ngsrc': 'error',
+      '@angular-eslint/template/no-duplicate-attributes': 'error',
+      '@angular-eslint/template/no-interpolation-in-attributes': 'error',
+      // HTML standards. Material/WCAG rules that need the whole template live in
+      // tests/architecture/ui-standards.test.mjs (docs/references/ui-standards.md).
+      '@angular-eslint/template/attributes-order': ['error', { alphabetical: false }],
+      '@angular-eslint/template/conditional-complexity': ['error', { maxComplexity: 4 }],
+      '@angular-eslint/template/cyclomatic-complexity': ['error', { maxComplexity: 10 }],
+      '@angular-eslint/template/eqeqeq': 'error',
+      '@angular-eslint/template/no-positive-tabindex': 'error',
+      '@angular-eslint/template/no-non-null-assertion': 'error',
+      '@angular-eslint/template/no-nested-tags': 'error',
+      '@angular-eslint/template/no-empty-control-flow': 'error',
+      '@angular-eslint/template/no-multi-token-class-key': 'error',
+      '@angular-eslint/template/prefer-at-else': 'error',
+      '@angular-eslint/template/prefer-at-empty': 'error',
+      '@angular-eslint/template/prefer-contextual-for-variables': 'error',
+      '@angular-eslint/template/prefer-template-literal': 'error',
+      '@angular-eslint/template/prefer-static-string-properties': 'error',
+      '@angular-eslint/template/prefer-class-binding': 'error',
+      '@angular-eslint/template/prefer-built-in-pipes': 'error',
+      '@angular-eslint/template/require-switch-default': 'error',
+    },
+  },
+  // ---- Architecture boundaries (ARCHITECTURE.md#layers) ----
+  {
+    files: ['src/**/*.ts'],
+    ignores: ['**/*.spec.ts'],
+    plugins: { boundaries },
+    settings: {
+      'import/resolver': { node: { extensions: ['.ts', '.mjs', '.js'] } },
+      // Order matters: the first descriptor matching a file's folder wins.
+      'boundaries/elements': [
+        { type: 'core', pattern: 'src/app/core' },
+        { type: 'shared', pattern: 'src/app/shared' },
+        { type: 'feature', pattern: 'src/app/features/*', capture: ['featureName'] },
+        { type: 'remote-entry', pattern: 'src/app/remote-entry' },
+        // Files directly in src/app (app.ts, app.config.ts, app.routes.ts)
+        { type: 'app', pattern: 'src/app' },
+        // Test helpers, imported only by *.spec.ts
+        { type: 'testing', pattern: 'src/testing' },
+        // Files directly in src (main.ts, bootstrap.ts)
+        { type: 'entry', pattern: 'src' },
+      ],
+    },
+    rules: {
+      'boundaries/no-unknown-files': ['error'],
+      'boundaries/dependencies': [
+        'error',
+        {
+          default: 'disallow',
+          message: `"{{ from.element.type }}" must not import "{{ to.element.type }}". ${ARCHITECTURE_DOC}`,
+          policies: [
+            {
+              from: { element: { type: 'entry' } },
+              allow: { to: { element: { types: ['entry', 'app', 'core'] } } },
+            },
+            {
+              from: { element: { type: 'app' } },
+              allow: {
+                to: { element: { types: ['app', 'core', 'shared', 'feature', 'remote-entry'] } },
+              },
+            },
+            {
+              from: { element: { type: 'core' } },
+              allow: { to: { element: { types: ['shared'] } } },
+            },
+            {
+              from: { element: { type: 'feature' } },
+              allow: { to: { element: { types: ['core', 'shared'] } } },
+            },
+            { from: { element: { type: 'shared' } }, allow: { to: { element: { types: [] } } } },
+            {
+              from: { element: { type: 'remote-entry' } },
+              allow: { to: { element: { types: ['feature', 'shared', 'core'] } } },
+            },
+            {
+              from: { element: { type: 'feature' } },
+              disallow: { to: { element: { type: 'feature' } } },
+              message:
+                'Features must not import other features. Move the shared piece to src/app/shared ' +
+                '(UI/util) or src/app/core (app-wide services), or communicate via routing. ' +
+                ARCHITECTURE_DOC,
+            },
+          ],
+        },
+      ],
+    },
+  },
+]);

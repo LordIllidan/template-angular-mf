@@ -1,0 +1,44 @@
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { MatCardModule } from '@angular/material/card';
+import { MatIconModule } from '@angular/material/icon';
+import { REMOTES } from '../../../core/remotes/shell-context';
+
+@Component({
+  selector: '[[ selector_prefix ]]-home-page',
+  imports: [RouterLink, MatCardModule, MatIconModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <h1>[[ display_name ]]</h1>
+    @if (remotes.length === 0) {
+      <p data-testid="no-remotes">
+        Brak zarejestrowanych modułów. Dodaj wpis w public/remotes.json.
+      </p>
+    } @else {
+      <div class="grid">
+        @for (remote of remotes; track remote.name) {
+          <a mat-card appearance="outlined" class="tile" [routerLink]="['/', remote.routePath]">
+            <mat-card-header>
+              <mat-icon mat-card-avatar aria-hidden="true">{{ remote.icon ?? 'widgets' }}</mat-icon>
+              <mat-card-title>{{ remote.label }}</mat-card-title>
+            </mat-card-header>
+          </a>
+        }
+      </div>
+    }
+  `,
+  styles: `
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .tile {
+      text-decoration: none;
+    }
+  `,
+})
+export class HomePage {
+  protected readonly remotes = inject(REMOTES);
+}

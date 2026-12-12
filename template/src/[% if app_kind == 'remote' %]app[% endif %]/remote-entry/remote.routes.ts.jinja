@@ -1,0 +1,17 @@
+import type { Routes } from '@angular/router';
+
+/**
+ * PUBLIC CONTRACT of this remote (exposed as './routes' in federation.config.mjs).
+ * The shell mounts these routes under '/[[ route_path ]]'. See docs/contract.md.
+ * - Keep the named export `routes`.
+ * - Use relative paths only; never assume the mount path.
+ * - Provide feature services here (route `providers`), not in app.config.ts.
+ */
+export const routes: Routes = [
+  {
+    path: '',
+    title: '[[ display_name ]]',
+    loadComponent: () =>
+      import('../features/example/pages/example-list-page').then((m) => m.ExampleListPage),
+  },
+];

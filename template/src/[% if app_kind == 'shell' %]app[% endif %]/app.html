@@ -1,0 +1,55 @@
+<button
+  mat-flat-button
+  type="button"
+  class="skip-link"
+  data-testid="skip-link"
+  (click)="main.focus()"
+>
+  Przejdź do treści
+</button>
+
+<mat-toolbar class="toolbar">
+  <a routerLink="/" class="brand">{{ title }}</a>
+  <span class="spacer"></span>
+  @if (auth.currentUser(); as user) {
+    <span class="user" data-testid="current-user">{{ user.name }}</span>
+    <button mat-button type="button" data-testid="logout" (click)="auth.logout()">Wyloguj</button>
+  }
+</mat-toolbar>
+
+<mat-sidenav-container class="container">
+  <mat-sidenav mode="side" opened class="sidenav">
+    <mat-nav-list aria-label="Moduły">
+      <a
+        #homeActive="routerLinkActive"
+        mat-list-item
+        routerLink="/"
+        routerLinkActive
+        [routerLinkActiveOptions]="{ exact: true }"
+        [activated]="homeActive.isActive"
+      >
+        <mat-icon matListItemIcon aria-hidden="true">home</mat-icon>
+        <span matListItemTitle>Start</span>
+      </a>
+      @for (remote of remotes; track remote.name) {
+        <a
+          #active="routerLinkActive"
+          mat-list-item
+          routerLinkActive
+          [routerLink]="['/', remote.routePath]"
+          [activated]="active.isActive"
+          [attr.data-testid]="`nav-${remote.name}`"
+        >
+          <mat-icon matListItemIcon aria-hidden="true">{{ remote.icon ?? 'widgets' }}</mat-icon>
+          <span matListItemTitle>{{ remote.label }}</span>
+        </a>
+      }
+    </mat-nav-list>
+  </mat-sidenav>
+
+  <mat-sidenav-content>
+    <main #main class="content" tabindex="-1">
+      <router-outlet />
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

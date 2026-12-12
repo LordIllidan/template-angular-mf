@@ -1,0 +1,61 @@
+# [[ project_name ]] — agent guide
+
+[[ description ]]. Angular 22 + Native Federation v4 + Angular Material.
+[%- if app_kind == 'shell' %]
+**Shell (host)**: composes remote micro-frontends listed in `public/remotes.json` at runtime.
+[%- else %]
+**Remote** `[[ federation_name ]]`: mounted by the shell under `/[[ route_path ]]`; runs standalone for development.
+[%- endif %]
+Domain: `[[ domain ]]` · Owner: `[[ owner ]]` · System: `[[ system_name ]]` (system context lives in the system wrapper repo).
+
+## Commands (the only pass/fail signal is `just check`)
+
+| Command | What |
+|---|---|
+| `just setup` | install deps, git hooks, Playwright browser |
+| `just dev` | dev server on port [[ dev_port ]] (`PORT=4300 just dev` in parallel worktrees) |
+| `just check-fast` | format + lint (ESLint, stylelint, markdownlint) + typecheck + `arch` + unit tests (runs automatically when you stop) |
+| `just check` | full gate = CI: + coverage thresholds, knip, licenses, build, shared-deps check |
+| `just arch` | architecture: dependency-cruiser (cycles, orphans, feature layering) + convention and UI-standards tests |
+| `just arch-graph` | module dependency graph (Mermaid); read it before refactoring |
+| `just e2e` | Playwright incl. axe accessibility checks (starts the dev server itself) |
+| `just test-contract` | contract tests of the shell <-> remote contract |
+| `pnpm exec ng test --watch=false --include "src/app/<path>/**/*.spec.ts"` | single test file/folder |
+
+Before saying a task is done: `just check` passes and, for UI changes, `just e2e` passes. Quote the output.
+
+## Map
+
+- `ARCHITECTURE.md` — layers, folder rules, why. **Read before adding folders.**
+- `docs/contract.md` — the shell <-> remote contract. Changing it is a breaking change for other repos.
+- `docs/exec-plans/` — plans for non-trivial work (`active/`, `completed/`, `tech-debt.md`).
+- `docs/decisions/` — ADRs. `docs/references/` — library notes for agents (Native Federation, gates).
+- `docs/references/ui-standards.md` — HTML/Material/SCSS/WCAG 2.2 AA rules. **Read before writing UI.**
+- `.claude/skills/` — procedures: `new-feature`, `verify-ui`[% if app_kind == 'shell' %], `register-remote`[% endif %].
+
+## Rules not visible in the code
+
+- Federation APIs only in `src/main.ts`[% if app_kind == 'shell' %]; `core/remotes/remotes-config.ts` must stay framework-free (it runs before Angular is loaded)[% endif %].
+[%- if app_kind == 'remote' %]
+- `src/app/app.ts`, `app.config.ts`, `app.routes.ts` are the STANDALONE harness only. Users never see them:
+  put product UI in features and route it from `remote-entry/remote.routes.ts`.
+- Anything a feature needs must be provided by its routes (`providers`), because in the shell the
+  shell's root injector is used, not this repo's `app.config.ts`.
+[%- endif %]
+- Every package in `dependencies` becomes a shared singleton for the WHOLE composed app. Do not add
+  runtime dependencies without a plan/ADR; dev tooling goes to `devDependencies`.
+- Angular/Material/CDK versions must stay aligned with the shell and all remotes (Renovate groups them;
+  `just check-shared <url>` compares with a deployed counterpart). Upgrade the shell first.
+- Lint, arch and SAST errors explain the fix. Never add `eslint-disable`, `arch-exempt`, `nosemgrep`,
+  `any` casts, or skip tests to get green; fix the root cause or ask.
+- Never run `stylelint --fix` on `.ts` files (the inline-styles parser can empty files); fix by hand.
+- Security-sensitive code (`bypassSecurityTrust*`, `innerHTML`, storage of tokens, runtime URLs)
+  needs a human review; see `docs/references/quality-gates.md#security`.
+- UI = Angular Material components + theme tokens, WCAG 2.2 AA. Every component spec asserts
+  `expect(await a11yViolations(fixture)).toEqual([]);`.
+- Use `data-testid` for elements tests rely on. UI text is Polish.
+- No build-time `environments/*`; runtime configuration comes from `public/*.json`.
+- Call APIs with same-origin paths (`/api/...`) via `HttpClient`/`httpResource` in `data-access/`; never store
+  tokens (BFF session). Locally `just dev` starts `scripts/dev-api-mock.mjs`; set `API_URL` for a real gateway.
+- Don't edit `.copier-answers.yml` or CI workflows; template updates arrive via `copier update`.
+- Repeated review feedback should become a lint rule or test, not a new line here.

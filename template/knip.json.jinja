@@ -1,0 +1,15 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+[%- if app_kind == 'remote' %]
+  "entry": [
+    "src/bootstrap.ts",
+    "src/app/remote-entry/remote.routes.ts",
+    "e2e/**/*.spec.ts",
+    "scripts/*.mjs"
+  ],
+[%- else %]
+  "entry": ["src/bootstrap.ts", "e2e/**/*.spec.ts", "scripts/*.mjs"],
+[%- endif %]
+  "project": ["src/**/*.ts", "e2e/**/*.ts", "scripts/**/*.mjs"],
+  "ignoreDependencies": ["@softarc/native-federation-orchestrator", "lefthook"]
+}

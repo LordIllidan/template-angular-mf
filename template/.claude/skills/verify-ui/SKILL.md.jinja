@@ -1,0 +1,28 @@
+---
+name: verify-ui
+description: Run the app and check a UI change in a real browser (screenshot + console errors). Use before declaring a UI task done, or to reproduce a UI bug.
+---
+
+# Verifying UI in the browser
+
+1. Pick a free port if another worktree/agent may be running: `PORT=4300` (default [[ dev_port ]]).
+2. Run the relevant Playwright test(s) — they start the dev server automatically:
+   `PORT=4300 pnpm exec playwright test e2e/<spec>.spec.ts`
+3. For an ad-hoc look, write a throwaway spec in `e2e/tmp-*.spec.ts` that navigates, takes
+   `await page.screenshot({ path: 'test-results/<name>.png', fullPage: true })` and collects
+   `page.on('console')` errors. Read the screenshot, then delete the throwaway spec.
+4. Fail the check if there are console errors or the `remote-unavailable` fallback is shown.
+[%- if app_kind == 'remote' %]
+
+## Seeing this remote inside the shell
+
+Run this remote (`just dev`, port [[ dev_port ]]) and open the deployed or local shell with an override:
+`<shell-url>/?remotes=[[ federation_name ]]@http://localhost:[[ dev_port ]]/remoteEntry.json`
+(reset with `?remotes=reset`). The standalone harness (`tryb standalone` badge) is NOT what users see.
+[%- else %]
+
+## Loading a remote from localhost
+
+`http://localhost:[[ dev_port ]]/?remotes=<name>@http://localhost:<port>/remoteEntry.json`
+overrides one remote and keeps the rest from `public/remotes.json` (reset with `?remotes=reset`).
+[%- endif %]

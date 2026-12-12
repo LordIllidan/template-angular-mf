@@ -1,0 +1,13 @@
+packages:
+  - '.'
+
+# Supply-chain hardening (see docs/references/quality-gates.md)
+# Do not install versions published less than 3 days ago: most malicious releases are pulled within hours.
+minimumReleaseAge: 4320
+# Lifecycle scripts of dependencies are blocked unless explicitly allowed here.
+allowBuilds:
+  '@parcel/watcher': false
+  esbuild: false
+  lmdb: false
+  msgpackr-extract: false
+  lefthook: false

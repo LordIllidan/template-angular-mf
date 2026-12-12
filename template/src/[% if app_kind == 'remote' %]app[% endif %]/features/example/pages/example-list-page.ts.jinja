@@ -1,0 +1,61 @@
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { ExampleItems } from '../data-access/example-items';
+import { ExampleTable } from '../ui/example-table';
+
+/** Container (page) component: wires data-access to presentational UI. */
+@Component({
+  selector: '[[ selector_prefix ]]-example-list-page',
+  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, ExampleTable],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <h1>[[ display_name ]]</h1>
+    <form class="add" (ngSubmit)="add()">
+      <mat-form-field appearance="outline">
+        <mat-label>Nazwa</mat-label>
+        <input matInput name="name" data-testid="new-item-name" [(ngModel)]="name" />
+      </mat-form-field>
+      <button mat-flat-button type="submit" data-testid="add-item">Dodaj</button>
+    </form>
+    @if (saveFailed()) {
+      <p class="error" role="alert" data-testid="save-error">Nie udało się dodać elementu.</p>
+    }
+    @if (items.failed()) {
+      <p class="error" role="alert" data-testid="load-error">
+        Nie udało się pobrać listy. Spróbuj ponownie później.
+      </p>
+    } @else {
+      <[[ selector_prefix ]]-example-table [attr.aria-busy]="items.loading()" [items]="items.all()" />
+    }
+  `,
+  styles: `
+    .add {
+      display: flex;
+      gap: 12px;
+      align-items: baseline;
+    }
+
+    .error {
+      color: var(--mat-sys-error);
+    }
+  `,
+})
+export class ExampleListPage {
+  protected readonly items = inject(ExampleItems);
+  protected readonly name = signal('');
+  protected readonly saveFailed = signal(false);
+
+  protected async add(): Promise<void> {
+    try {
+      if (await this.items.add(this.name())) {
+        this.name.set('');
+      }
+      this.saveFailed.set(false);
+    } catch {
+      this.saveFailed.set(true);
+    }
+  }
+}

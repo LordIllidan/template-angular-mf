@@ -1,0 +1,29 @@
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { MatTableModule } from '@angular/material/table';
+import { type ExampleItem, statusLabel } from '../model/example-item';
+
+/** Presentational component: inputs in, outputs out, no services. */
+@Component({
+  selector: '[[ selector_prefix ]]-example-table',
+  imports: [MatTableModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <table mat-table data-testid="example-table" [dataSource]="items()">
+      <ng-container matColumnDef="name">
+        <th *matHeaderCellDef mat-header-cell>Nazwa</th>
+        <td *matCellDef="let item" mat-cell>{{ item.name }}</td>
+      </ng-container>
+      <ng-container matColumnDef="status">
+        <th *matHeaderCellDef mat-header-cell>Status</th>
+        <td *matCellDef="let item" mat-cell>{{ statusLabel(item.status) }}</td>
+      </ng-container>
+      <tr *matHeaderRowDef="columns" mat-header-row></tr>
+      <tr *matRowDef="let row; columns: columns" mat-row></tr>
+    </table>
+  `,
+})
+export class ExampleTable {
+  readonly items = input.required<readonly ExampleItem[]>();
+  protected readonly columns = ['name', 'status'];
+  protected readonly statusLabel = statusLabel;
+}

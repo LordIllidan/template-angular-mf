@@ -1,0 +1,37 @@
+import {
+  withNativeFederation,
+  fromPackageJson,
+} from '@angular-architects/native-federation/config';
+
+// Docs: https://native-federation.com/docs/v4/angular-adapter/configuration/
+// Shared deps come from package.json: singleton + strictVersion + requiredVersion 'auto'.
+// Shell and remotes MUST keep @angular/*, @angular/material, @angular/cdk and rxjs on the same
+// minor version; `just check-shared` verifies this against a deployed shell.
+export default withNativeFederation({
+  name: '[[ federation_name ]]',
+[%- if app_kind == 'remote' %]
+
+  // Public contract of this remote (see docs/contract.md). Changing it is a breaking change.
+  exposes: {
+    './routes': './src/app/remote-entry/remote.routes.ts',
+  },
+[%- endif %]
+
+  shared: fromPackageJson().patch(['@angular/*'], { includeSecondaries: { keepAll: true } }),
+
+  // Node-only entry points (schematics, testing helpers) must never be bundled for the browser.
+  skip: [
+    'rxjs/ajax',
+    'rxjs/fetch',
+    'rxjs/testing',
+    'rxjs/webSocket',
+    /\/schematics(\/|$)/,
+    /\/testing(\/|$)/,
+  ],
+
+  features: {
+    denseChunking: true,
+    denseExternals: true,
+    strictImports: false,
+  },
+});

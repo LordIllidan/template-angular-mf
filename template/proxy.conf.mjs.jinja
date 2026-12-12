@@ -1,0 +1,9 @@
+// Dev server proxy (`just dev`, e2e): the app always calls same-origin /api and /bff, like behind the
+// gateway in production. Target: API_URL (a real gateway/BFF) or the local mock (scripts/dev-api-mock.mjs).
+const port = Number(process.env['PORT'] ?? '[[ dev_port ]]');
+const target = process.env['API_URL'] ?? `http://localhost:${String(port + 1000)}`;
+
+export default {
+  '/api': { target, changeOrigin: true, secure: true },
+  '/bff': { target, changeOrigin: true, secure: true },
+};

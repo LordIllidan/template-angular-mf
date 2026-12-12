@@ -1,0 +1,42 @@
+import { defineConfig, devices } from '@playwright/test';
+
+// PORT lets several worktrees / agents run in parallel without clashing (see justfile).
+const port = Number(process.env['PORT'] ?? '[[ dev_port ]]');
+const baseURL = process.env['E2E_BASE_URL'] ?? `http://localhost:${String(port)}`;
+// Stand-in for the gateway (BFF + APIs), see scripts/dev-api-mock.mjs and proxy.conf.mjs.
+const mockPort = port + 1000;
+const isCI = process.env['CI'] !== undefined;
+
+export default defineConfig({
+  testDir: './e2e',
+  fullyParallel: true,
+  forbidOnly: isCI,
+  retries: isCI ? 1 : 0,
+  // The dev server compiles lazy chunks on first request; parallel workers hit it cold.
+  expect: { timeout: 15_000 },
+[% raw %]  reporter: isCI ? [['github'], ['html', { open: 'never' }]] : [['list']],[% endraw %]
+  use: {
+    baseURL,
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+  },
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  // When E2E_BASE_URL is set (deployed environment) no local server is started.
+  ...(process.env['E2E_BASE_URL'] === undefined
+    ? {
+        webServer: [
+          {
+            command: `node scripts/dev-api-mock.mjs --port ${String(mockPort)}`,
+            url: `http://localhost:${String(mockPort)}/healthz`,
+            reuseExistingServer: !isCI,
+          },
+          {
+            command: `pnpm exec ng serve --port ${String(port)}`,
+            url: baseURL,
+            reuseExistingServer: !isCI,
+            timeout: 180_000,
+          },
+        ],
+      }
+    : {}),
+});

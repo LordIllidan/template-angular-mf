@@ -1,0 +1,35 @@
+# Build output
+/dist
+/tmp
+/out-tsc
+/coverage
+/playwright-report
+/test-results
+/blob-report
+
+# Dependencies
+/node_modules
+
+# Angular
+/.angular/cache
+.sass-cache/
+
+# Local env / secrets (never commit)
+.env
+.env.*
+!.env.example
+
+# Agents: personal settings
+CLAUDE.local.md
+.claude/settings.local.json
+
+# IDEs
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.history/
+
+# OS
+.DS_Store
+Thumbs.db

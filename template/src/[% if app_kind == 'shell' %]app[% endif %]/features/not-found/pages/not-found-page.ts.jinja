@@ -1,0 +1,14 @@
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+
+@Component({
+  selector: '[[ selector_prefix ]]-not-found-page',
+  imports: [RouterLink, MatButtonModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <h1 data-testid="not-found">Nie znaleziono strony</h1>
+    <a mat-button routerLink="/">Wróć na start</a>
+  `,
+})
+export class NotFoundPage {}

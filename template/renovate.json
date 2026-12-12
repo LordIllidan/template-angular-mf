@@ -1,0 +1,28 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests", ":semanticCommits"],
+  "minimumReleaseAge": "3 days",
+  "internalChecksFilter": "strict",
+  "lockFileMaintenance": { "enabled": true, "schedule": ["before 6am on monday"] },
+  "packageRules": [
+    {
+      "description": "Angular framework, CLI, Material, CDK and Native Federation must move together (shared singletons). Upgrade the shell first, then remotes.",
+      "groupName": "angular",
+      "matchPackageNames": [
+        "@angular/**",
+        "@angular-devkit/**",
+        "@angular-architects/native-federation",
+        "@softarc/**",
+        "angular-eslint",
+        "typescript"
+      ]
+    },
+    {
+      "description": "Low-risk dev tooling: automerge minor/patch when CI is green.",
+      "matchDepTypes": ["devDependencies"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "matchPackageNames": ["!@angular/**", "!@angular-architects/**", "!typescript"],
+      "automerge": true
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+# Uniform task interface shared by ALL repos in the system (system wrapper calls these).
+# Requires: just, node >= 22.12, pnpm (corepack), on Windows Git Bash (`sh`) in PATH.
+# Agents: `just check` is the single pass/fail signal. Run it before saying "done".
+
+port := env("PORT", "[[ dev_port ]]")
+
+# List recipes
+default:
+    @just --list
+
+# Install deps, git hooks and the Playwright browser
+setup:
+    pnpm install
+    pnpm exec lefthook install
+    pnpm exec playwright install chromium
+
+# Run the dev server (PORT=4300 just dev for parallel worktrees).
+# Uses the local gateway mock (BFF + APIs) unless API_URL points to a real gateway/BFF.
+dev:
+    sh -c 'if [ -z "${API_URL:-}" ]; then node scripts/dev-api-mock.mjs --port $(({{port}} + 1000)) & trap "kill $!" EXIT; fi; pnpm exec ng serve --port {{port}}'
+
+# Production build (dist/[[ project_name ]]/browser)
+build:
+    pnpm run build
+
+# Format all files
+fmt:
+    pnpm exec prettier --write .
+
+# Format a single file (used by the agent PostToolUse hook)
+fmt-file file:
+    pnpm exec prettier --write --ignore-unknown "{{file}}"
+
+# Lint: ESLint (TS, templates, layer boundaries), stylelint (SCSS), markdownlint (docs)
+lint:
+    pnpm run lint
+
+# Architecture: dependency graph rules (cycles, orphans, feature layering) + convention tests
+arch:
+    pnpm run arch
+
+# Print the module dependency graph (Mermaid) - paste into docs or read it before refactoring
+arch-graph:
+    pnpm run --silent arch:graph
+
+# Licenses of production dependencies against the allowlist
+licenses:
+    pnpm run licenses
+
+# Container lint + build + smoke test (needs Docker; CI job `image` runs it too)
+image tag="[[ project_name ]]:local":
+    docker run --rm -i hadolint/hadolint:v2.16.1 < Dockerfile
+    docker build -t {{tag}} .
+    docker run --rm -d -p 8080:8080 --name [[ project_name ]]-smoke {{tag}}
+    sh -c 'for i in $(seq 1 20); do curl -sf http://localhost:8080/healthz && break; sleep 1; done; status=$?; docker stop [[ project_name ]]-smoke >/dev/null; exit $status'
+
+# Type-check app, specs and e2e
+typecheck:
+    pnpm run typecheck
+
+# Unit tests with coverage thresholds
+test:
+    pnpm run test:coverage
+
+# End-to-end tests (starts the dev server on PORT)
+e2e:
+    pnpm run e2e
+
+# Unused files, exports and dependencies
+knip:
+    pnpm run knip
+
+# Fast gate for the agent Stop hook: format + lint + typecheck + architecture + unit tests
+check-fast:
+    pnpm exec prettier --check .
+    pnpm run lint
+    pnpm run typecheck
+    pnpm run arch
+    pnpm run test
+
+# Full local gate = what CI runs (except e2e and security scans)
+check:
+    pnpm exec prettier --check .
+    pnpm run lint
+    pnpm run typecheck
+    pnpm run arch
+    pnpm run test:coverage
+    pnpm run knip
+    pnpm run licenses
+    pnpm run build
+    node scripts/check-shared-compat.mjs
+
+# Compare shared dependency versions with a deployed counterpart, e.g.
+# just check-shared https://dev.example.com/shell/remoteEntry.json
+check-shared reference_url:
+    node scripts/check-shared-compat.mjs "{{reference_url}}"
+
+# Contract tests of the shell <-> remote contract
+test-contract:
+    pnpm exec ng test --watch=false --include "src/app/[% if app_kind == 'shell' %]core/remotes[% else %]remote-entry[% endif %]/**/*.spec.ts"

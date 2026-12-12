@@ -1,0 +1,23 @@
+import { expect, test } from '@playwright/test';
+
+test.describe('[[ federation_name ]] (standalone)', () => {
+  test('redirects to the mount path and lists items', async ({ page }) => {
+    await page.goto('/');
+    await expect(page).toHaveURL(/\/[[ route_path ]]$/);
+    await expect(page.getByTestId('example-table')).toContainText('Pierwszy element');
+  });
+
+  test('adds an item', async ({ page }) => {
+    await page.goto('/[[ route_path ]]');
+    await page.getByTestId('new-item-name').fill('Z Playwrighta');
+    await page.getByTestId('add-item').click();
+    await expect(page.getByTestId('example-table')).toContainText('Z Playwrighta');
+  });
+
+  test('serves remoteEntry.json for the shell', async ({ request }) => {
+    const response = await request.get('/remoteEntry.json');
+    expect(response.ok()).toBe(true);
+    const entry = (await response.json()) as { name?: string };
+    expect(entry.name).toBe('[[ federation_name ]]');
+  });
+});

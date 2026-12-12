@@ -1,0 +1,26 @@
+# Backstage catalog entity. The system wrapper repo aggregates these files.
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: [[ project_name ]]
+  description: [[ description ]]
+  annotations:
+    github.com/project-slug: [[ github_org ]]/[[ project_name ]]
+  tags:
+    - angular
+    - micro-frontend
+    - [% if app_kind == 'shell' %]shell[% else %]remote[% endif %]
+  labels:
+    federation-name: [[ federation_name ]]
+spec:
+  type: website
+  lifecycle: experimental
+  owner: [[ owner ]]
+  system: [[ system_name ]]
+[%- if app_kind == 'remote' %]
+  # Contract exposed to the shell (docs/contract.md)
+  providesApis:
+    - [[ federation_name ]]-mfe-routes
+[%- else %]
+  consumesApis: []
+[%- endif %]

@@ -1,0 +1,36 @@
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import type { RemoteDefinition } from './remotes-config';
+
+/** Shown when a remote cannot be loaded. Keeps the rest of the shell usable. */
+@Component({
+  selector: '[[ selector_prefix ]]-remote-unavailable-page',
+  imports: [MatButtonModule, MatIconModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <section class="unavailable" role="alert" data-testid="remote-unavailable">
+      <mat-icon aria-hidden="true">cloud_off</mat-icon>
+      <h1>Moduł „{{ remote().label }}” jest chwilowo niedostępny</h1>
+      <p>Spróbuj ponownie za chwilę. Pozostałe części aplikacji działają normalnie.</p>
+      <button mat-flat-button type="button" (click)="reload()">Odśwież</button>
+    </section>
+  `,
+  styles: `
+    .unavailable {
+      display: grid;
+      justify-items: center;
+      gap: 12px;
+      padding: 48px 24px;
+      text-align: center;
+    }
+  `,
+})
+export class RemoteUnavailablePage {
+  /** Bound from route data via withComponentInputBinding(). */
+  readonly remote = input.required<RemoteDefinition>();
+
+  reload(): void {
+    window.location.reload();
+  }
+}

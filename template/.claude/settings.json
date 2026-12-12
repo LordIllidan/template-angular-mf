@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/format-file.mjs\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/stop-check.mjs\"",
+            "timeout": 300
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "allow": [
+      "Bash(just:*)",
+      "Bash(pnpm run:*)",
+      "Bash(pnpm exec ng:*)",
+      "Bash(pnpm exec eslint:*)",
+      "Bash(pnpm exec prettier:*)",
+      "Bash(pnpm exec playwright:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(pnpm exec stylelint:*)",
+      "Bash(pnpm exec depcruise:*)",
+      "Bash(node --test:*)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Edit(./.copier-answers.yml)",
+      "Edit(./.github/workflows/**)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git push origin main:*)",
+      "Bash(pnpm add:*)",
+      "Bash(npm install:*)",
+      "Bash(pnpm exec stylelint --fix:*)"
+    ],
+    "ask": [
+      "Edit(./eslint.config.mjs)",
+      "Edit(./.dependency-cruiser.cjs)",
+      "Edit(./tests/architecture/**)",
+      "Edit(./.stylelintrc.json)",
+      "Edit(./.markdownlint-cli2.jsonc)",
+      "Edit(./knip.json)",
+      "Edit(./tsconfig*.json)",
+      "Edit(./angular.json)",
+      "Edit(./.opengrep/**)",
+      "Edit(./.zap/**)",
+      "Edit(./scripts/check-licenses.mjs)",
+      "Edit(./tools/**)",
+      "Edit(./src/testing/**)",
+      "Edit(./lefthook.yml)",
+      "Edit(./.claude/**)"
+    ]
+  }
+}

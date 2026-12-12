@@ -1,0 +1,51 @@
+# [[ project_name ]]
+
+[[ description ]]
+
+- Kind: [% if app_kind == 'shell' %]**shell** (host application)[% else %]**remote** micro-frontend `[[ federation_name ]]`, mounted at `/[[ route_path ]]`[% endif %]
+- Domain: `[[ domain ]]` · Owner: `[[ owner ]]` · System: `[[ system_name ]]`
+- Stack: Angular 22, Native Federation v4, Angular Material, Vitest, Playwright, pnpm
+- Generated from the `angular-mf` Copier template; update with `copier update --trust`.
+
+## Quick start
+
+Requirements: Node 22.12+, pnpm (`corepack enable`), [just](https://just.systems), Git Bash on Windows.
+Optional: [gitleaks](https://github.com/gitleaks/gitleaks) for local secret scanning.
+
+```bash
+just setup      # deps, git hooks, Playwright browser
+just dev        # http://localhost:[[ dev_port ]]
+just check      # everything CI checks (except e2e and security scans)
+just e2e        # browser tests
+```
+
+[%- if app_kind == 'shell' %]
+
+Remotes are listed in `public/remotes.json`. Load one remote from your machine without touching the
+config: `http://localhost:[[ dev_port ]]/?remotes=<name>@http://localhost:<port>/remoteEntry.json`
+(`?remotes=reset` to go back).
+[%- else %]
+
+`just dev` runs the remote standalone (with a small harness). To see it inside the shell, open the
+shell with `?remotes=[[ federation_name ]]@http://localhost:[[ dev_port ]]/remoteEntry.json`.
+[%- endif %]
+
+## Documentation
+
+- [ARCHITECTURE.md](ARCHITECTURE.md): layers and rules
+- [docs/contract.md](docs/contract.md): the shell <-> remote contract
+- [AGENTS.md](AGENTS.md): guide for coding agents (also useful for humans)
+- [docs/references/quality-gates.md](docs/references/quality-gates.md): what is checked where
+
+## Deployment
+
+`docker build -t [[ project_name ]] .` produces an unprivileged nginx image serving `dist/[[ project_name ]]/browser`
+on port 8080.
+[%- if app_kind == 'shell' %]
+Per environment, mount the environment's `remotes.json` over `/usr/share/nginx/html/remotes.json`
+(e.g. a Kubernetes ConfigMap). `remotes.json` and `remoteEntry.json` are served with `no-cache`.
+[%- else %]
+`remoteEntry.json` is served with `no-cache` and CORS enabled so the shell (another origin) can load it;
+hashed bundles are cached immutably. Restrict `Access-Control-Allow-Origin` to the shell's origin via
+the `CORS_ALLOW_ORIGIN` environment variable.
+[%- endif %]

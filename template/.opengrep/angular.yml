@@ -1,0 +1,50 @@
+# Project SAST rules (Opengrep, Semgrep-compatible syntax). Run in CI: security.yml `sast` job.
+# Add a rule here when a security review finding repeats. Every message says how to fix it.
+rules:
+  - id: token-in-web-storage
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      Auth tokens in localStorage/sessionStorage are readable by any XSS (also from another remote on
+      the same origin). Use the BFF/gateway session cookie (HttpOnly, Secure, SameSite) instead.
+    patterns:
+      - pattern-either:
+          - pattern: localStorage.setItem($KEY, ...)
+          - pattern: sessionStorage.setItem($KEY, ...)
+      - metavariable-regex:
+          metavariable: $KEY
+          regex: (?i).*(token|jwt|auth|session|secret|password).*
+
+  - id: hardcoded-credential
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      Hard-coded credential in frontend code ships to every browser. Remove it; authenticate via the
+      gateway and load non-secret settings from public/*.json at runtime.
+    patterns:
+      - pattern-either:
+          - pattern: const $NAME = "..."
+          - pattern: '{..., $NAME: "...", ...}'
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: (?i).*(password|passwd|secret|api_?key|client_?secret|private_?key).*
+
+  - id: insecure-http-url
+    languages: [typescript]
+    severity: WARNING
+    message: >-
+      Plain http:// URL in application code. Use https:// or a relative URL to the gateway; put
+      environment-specific URLs into runtime config (public/*.json).
+    paths:
+      exclude: ['*.spec.ts', 'e2e/']
+    patterns:
+      - pattern: '"$URL"'
+      - metavariable-regex:
+          metavariable: $URL
+          regex: ^http://(?!localhost|127\.0\.0\.1)
+
+  - id: postmessage-wildcard-origin
+    languages: [typescript]
+    severity: ERROR
+    message: postMessage with "*" sends data to any origin. Pass the exact target origin.
+    pattern: $W.postMessage($MSG, "*")

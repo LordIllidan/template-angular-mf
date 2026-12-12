@@ -1,0 +1,18 @@
+# Strix scan instructions
+
+Target: [[ display_name ]] ([[ app_kind ]] micro-frontend, Angular, Native Federation), served by nginx.
+
+Scope:
+
+- Only the URL passed with `-t` and the source in this repository. Do not contact other hosts.
+- This is a single-page app behind a BFF (cookie session, `/bff/*`); APIs live behind the gateway (`/api/*`).
+  Check that no tokens reach the browser and that the CSP blocks injected scripts.
+
+Focus:
+
+- DOM XSS (template bindings, `bypassSecurityTrust*`, `innerHTML`, URL handling in the router).
+- Runtime configuration abuse: `public/*.json`[% if app_kind == 'shell' %], `?remotes=name@url` override (loading a remote from an attacker URL)[% endif %].
+- Security headers, caching of `index.html` / `remoteEntry.json`, CORS on federation metadata.
+- Secrets or internal URLs shipped in bundles.
+
+Do not modify files in the repository.

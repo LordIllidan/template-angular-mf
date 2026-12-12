@@ -1,0 +1,29 @@
+# Git hooks shared by humans and agents. Install: `just setup` (runs `lefthook install`).
+pre-commit:
+  parallel: true
+  commands:
+    format:
+      glob: '*.{ts,html,scss,json,md,mjs,yml,yaml}'
+      run: pnpm exec prettier --check --ignore-unknown {staged_files}
+    lint:
+      glob: '*.{ts,html}'
+      run: pnpm exec eslint --max-warnings=0 {staged_files}
+    styles:
+      glob: '*.{scss,ts}'
+      run: pnpm exec stylelint --max-warnings=0 {staged_files}
+    docs:
+      glob: '*.md'
+      run: pnpm exec markdownlint-cli2 {staged_files}
+    secrets:
+      # gitleaks is a standalone binary (https://github.com/gitleaks/gitleaks). CI always scans.
+      run: |
+        if command -v gitleaks >/dev/null 2>&1; then
+          gitleaks git --staged --no-banner --redact
+        else
+          echo "gitleaks not installed: skipping local secret scan (CI will scan)"
+        fi
+
+pre-push:
+  commands:
+    check-fast:
+      run: just check-fast

@@ -1,0 +1,34 @@
+import { expect, test } from '@playwright/test';
+
+// A port nobody listens on: makes "remote is down" deterministic.
+const DEAD_REMOTE = 'http://127.0.0.1:9/remoteEntry.json';
+
+test.describe('shell', () => {
+  test('renders layout and navigation from remotes.json', async ({ page }) => {
+    await page.goto('/?remotes=reset');
+    await expect(page.getByRole('heading', { level: 1, name: '[[ display_name ]]' })).toBeVisible();
+    await expect(page.getByTestId('nav-example')).toBeVisible();
+  });
+
+  test('shows the signed-in user from the BFF session', async ({ page }) => {
+    await page.goto('/?remotes=reset');
+    // Dev/e2e: the session comes from scripts/dev-api-mock.mjs (/bff/user).
+    await expect(page.getByTestId('current-user')).toHaveText('Jan Developer');
+    await expect(page.getByRole('button', { name: 'Wyloguj' })).toBeVisible();
+  });
+
+  test('keeps working when a remote is unavailable', async ({ page }) => {
+    await page.goto(`/?remotes=example@${DEAD_REMOTE}`);
+    await page.getByTestId('nav-example').click();
+    await expect(page.getByTestId('remote-unavailable')).toBeVisible();
+    // The rest of the shell is still usable.
+    await page.getByRole('link', { name: 'Start' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: '[[ display_name ]]' })).toBeVisible();
+    await page.goto('/?remotes=reset');
+  });
+
+  test('shows not-found page for unknown URLs', async ({ page }) => {
+    await page.goto('/does-not-exist?remotes=reset');
+    await expect(page.getByRole('heading', { name: 'Nie znaleziono strony' })).toBeVisible();
+  });
+});
