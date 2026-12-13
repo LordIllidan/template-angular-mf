@@ -23,6 +23,7 @@
 | Styles: theme tokens for color/typography, focus outline, reduced motion, selector limits, no Material internals / `::ng-deep` / `@import` (SCSS + inline styles) | stylelint + postcss-angular + `tools/stylelint/` | `.stylelintrc.json` | `just lint` |
 | Docs agents read | markdownlint | `.markdownlint-cli2.jsonc` | `just lint` |
 | Accessibility (rendered) | @axe-core/playwright (WCAG 2.2 AA), keyboard tests | `e2e/a11y.spec.ts` | `just e2e` |
+| Visual QA (rendered) | Playwright at 320/768/1440 px: no horizontal scroll (WCAG 1.4.10), no overlapping controls, screenshots in the report | `e2e/visual.spec.ts` | `just e2e` |
 | Dead code / unused deps | knip | `knip.json` | `just check` |
 | Licenses of shipped deps | `scripts/check-licenses.mjs` (allowlist) | same file | `just check` |
 | Bundle size | Angular budgets | `angular.json` | `just build` |
@@ -53,4 +54,5 @@ with an error message that explains the fix.
 ## Agent harness
 
 Gates against "fake green" (edited/skipped tests, suppressions, gate changes, new dependencies, oversized
-changes, tests that never failed, flaky tests, endless fix loops): [agent-harness.md](agent-harness.md).
+changes, tests that never failed, flaky tests, endless fix loops): [agent-harness.md](agent-harness.md). Material for the human reviewer
+(review pack, PR description, visual QA): [change-review.md](change-review.md).

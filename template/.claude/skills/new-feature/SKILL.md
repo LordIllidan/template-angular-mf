@@ -30,5 +30,5 @@ description: Add a new feature (page/route with UI and data access) following th
    component spec asserts `expect(await a11yViolations(fixture)).toEqual([]);` (from
    `src/testing/a11y.ts`) for each visible state. Give the route a Polish `title`. Add a
    Playwright test in `e2e/` for the main user path (`getByRole`/`getByTestId`, no CSS selectors) and
-   add the page to `e2e/a11y.spec.ts`.
+   add the page to `e2e/pages.ts` (a11y and visual QA gates).
 7. **Verify**: `just check` and `just e2e`. Use the `verify-ui` skill to look at the result.

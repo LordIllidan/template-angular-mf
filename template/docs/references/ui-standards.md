@@ -61,4 +61,4 @@ rule id used here. Fix the markup or styles; do not add exemptions (humans revie
 3. Styles via tokens; motion guarded.
 4. Spec with behaviour **and** `expect(await a11yViolations(fixture)).toEqual([]);` for each state
    (empty, filled, error).
-5. New page: add it to `e2e/a11y.spec.ts`.
+5. New page: add it to `e2e/pages.ts` (axe and visual QA: reflow at 320 px, no overlapping controls).

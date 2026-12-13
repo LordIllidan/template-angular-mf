@@ -1,0 +1,15 @@
+// Pages checked by the a11y and visual e2e gates. When you add a page, add it here
+// (`ready` is the data-testid that marks the page as rendered).
+[% if app_kind == 'shell' -%]
+export const PAGES = [
+  { name: 'home', path: '/?remotes=reset', ready: 'nav-example' },
+  { name: 'not found', path: '/does-not-exist', ready: 'not-found' },
+  {
+    name: 'remote unavailable',
+    path: '/example?remotes=example@http://127.0.0.1:9/remoteEntry.json',
+    ready: 'remote-unavailable',
+  },
+] as const;
+[%- else -%]
+export const PAGES = [{ name: 'example list', path: '/[[ route_path ]]', ready: 'example-table' }] as const;
+[%- endif %]

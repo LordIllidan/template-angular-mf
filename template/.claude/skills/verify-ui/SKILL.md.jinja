@@ -12,6 +12,8 @@ description: Run the app and check a UI change in a real browser (screenshot + c
    `await page.screenshot({ path: 'test-results/<name>.png', fullPage: true })` and collects
    `page.on('console')` errors. Read the screenshot, then delete the throwaway spec.
 4. Fail the check if there are console errors or the `remote-unavailable` fallback is shown.
+5. Every page in `e2e/pages.ts` at mobile, tablet and desktop width: `pnpm exec playwright test e2e/visual.spec.ts`
+   (reflow and overlap gates), then read `test-results/visual-*/{mobile,tablet,desktop}.png`.
 [%- if app_kind == 'remote' %]
 
 ## Seeing this remote inside the shell

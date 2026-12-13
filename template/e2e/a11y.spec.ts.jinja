@@ -1,21 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
+import { PAGES } from './pages';
+
 // Accessibility gate: every listed page must have no WCAG 2.2 A/AA violations (axe-core).
-// When you add a page, add it here. Fix violations in the markup; do not disable rules.
-[% if app_kind == 'shell' -%]
-const PAGES = [
-  { name: 'home', path: '/?remotes=reset', ready: 'nav-example' },
-  { name: 'not found', path: '/does-not-exist', ready: 'not-found' },
-  {
-    name: 'remote unavailable',
-    path: '/example?remotes=example@http://127.0.0.1:9/remoteEntry.json',
-    ready: 'remote-unavailable',
-  },
-] as const;
-[%- else -%]
-const PAGES = [{ name: 'example list', path: '/[[ route_path ]]', ready: 'example-table' }] as const;
-[%- endif %]
+// Pages: e2e/pages.ts. Fix violations in the markup; do not disable rules.
 
 for (const { name, path, ready } of PAGES) {
   test(`a11y: ${name}`, async ({ page }) => {

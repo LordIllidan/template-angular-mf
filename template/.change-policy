@@ -14,7 +14,7 @@ SKIP_PATTERN='(^|[^[:alnum:]_])(it|test|describe)\.(skip|only|todo|fixme)([^[:al
 # Added lines that suppress rules.
 SUPPRESS_PATTERN='eslint-disable|stylelint-disable|markdownlint-disable|@ts-ignore|@ts-expect-error|@ts-nocheck|arch-exempt|nosemgrep|(istanbul|v8|c8) ignore'
 # Gate configuration: linters, arch tests, build/test config, hooks, CI, this policy.
-PROTECTED_PATTERN='^(eslint\.config\.mjs|\.stylelintrc\.json|\.markdownlint-cli2\.jsonc|\.dependency-cruiser\.cjs|knip\.json|tsconfig[^/]*\.json|angular\.json|playwright\.config\.ts|federation\.config\.mjs|\.prettierrc|\.prettierignore|lefthook\.yml|justfile|\.change-policy|renovate\.json|tests/architecture/|tools/|scripts/check-|\.claude/|\.github/|\.opengrep/|\.zap/|\.strix/)'
+PROTECTED_PATTERN='^(eslint\.config\.mjs|\.stylelintrc\.json|\.markdownlint-cli2\.jsonc|\.dependency-cruiser\.cjs|knip\.json|tsconfig[^/]*\.json|angular\.json|playwright\.config\.ts|federation\.config\.mjs|\.prettierrc|\.prettierignore|lefthook\.yml|justfile|\.change-policy|renovate\.json|tests/architecture/|tools/|scripts/check-|scripts/review-pack|\.claude/|\.github/|\.opengrep/|\.zap/|\.strix/)'
 # Dependency manifests (new packages need a human: slopsquatting).
 DEPENDENCY_PATTERN='^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml)$'
 # Not counted for the change size.
@@ -33,3 +33,19 @@ FLAKY_RUNS=5
 MAX_FIX_ATTEMPTS=3
 # Lines passed back to the agent from a failed gate.
 ERROR_PATTERN='error|Error|ERR|✖|×|FAIL|fail|Expected|expected|violation|Violations|BLOCKED'
+
+# --- Change review (docs/references/change-review.md): scripts/review-pack.sh, check-pr-description.sh ---
+# Test files in the review pack (shown as their own layer, described in "## Testing").
+REVIEW_TEST_PATTERN='\.spec\.ts$|^e2e/|^src/testing/'
+# Architecture layers top-down ("Name|regex" per line, first match wins); the rest is "Other".
+REVIEW_LAYERS='Pages and routing|^src/(main|bootstrap)\.ts$|^src/app/(app\.|[^/]+\.routes\.ts$|remote-entry/|features/[^/]+/pages/)
+UI components|^src/app/features/[^/]+/ui/|^src/[^/]+\.(html|scss)$|^src/app/app\.(html|scss)$
+Data access and state|^src/app/features/[^/]+/data-access/
+Model|^src/app/features/[^/]+/model/
+Core: auth, remotes|^src/app/core/
+Build, deploy, config|^(angular\.json|federation\.config\.mjs|Dockerfile|nginx\.conf\.template|proxy\.conf\.mjs|public/|package\.json)'
+# Paths the reviewer must look at first whatever their size (grep -Ei); gate config and dependency manifests
+# are added automatically.
+RISK_PATTERN='auth|security|session|interceptor|guard|csp|bypassSecurity|nginx\.conf|Dockerfile|proxy\.conf|federation\.config|remote-entry/|remotes-config|docs/contract\.md'
+# Generated files left out of the review pack and the PR description check.
+REVIEW_EXCLUDE_PATTERN='^pnpm-lock\.yaml$'
