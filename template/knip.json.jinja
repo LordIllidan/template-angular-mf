@@ -11,5 +11,9 @@
   "entry": ["src/bootstrap.ts", "e2e/**/*.spec.ts", "scripts/*.mjs"],
 [%- endif %]
   "project": ["src/**/*.ts", "e2e/**/*.ts", "scripts/**/*.mjs"],
-  "ignoreDependencies": ["@softarc/native-federation-orchestrator", "lefthook"]
+  "ignoreDependencies": [
+    "@softarc/native-federation-orchestrator",
+    "lefthook",
+    "@stryker-mutator/core"
+  ]
 }

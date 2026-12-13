@@ -8,3 +8,5 @@ pnpm-lock.yaml
 .copier-answers.yml
 # Markdown is written for agents/humans and contains tables; not formatted by Prettier.
 *.md
+reports
+.stryker-tmp

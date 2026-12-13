@@ -98,3 +98,20 @@ check-shared reference_url:
 # Contract tests of the shell <-> remote contract
 test-contract:
     pnpm exec ng test --watch=false --include "src/app/[% if app_kind == 'shell' %]core/remotes[% else %]remote-entry[% endif %]/**/*.spec.ts"
+
+# Change policy vs main: edited/removed tests, skips, suppressions, gate config, dependencies, size
+# (docs/references/agent-harness.md). A human approves exceptions with PR labels approved:<kind>.
+policy base="":
+    bash scripts/check-change-policy.sh {{base}}
+
+# New tests must fail on the base code (test-first) and pass FLAKY_RUNS times in a row (not flaky)
+new-tests base="":
+    bash scripts/check-new-tests.sh {{base}}
+
+# Run only the given unit test files (used by scripts/check-new-tests.sh)
+test-files +files:
+    sh -c 'set -f; args=""; for f in "$@"; do args="$args --include $f"; done; pnpm exec ng test --watch=false $args' _ {{files}}
+
+# Mutation testing (slow; CI runs it weekly): are the unit tests able to catch real bugs?
+mutation:
+    pnpm exec stryker run

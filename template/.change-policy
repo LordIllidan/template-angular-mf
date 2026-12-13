@@ -1,0 +1,35 @@
+# Agent harness configuration (sourced by scripts/check-*.sh and .claude/hooks/*.sh).
+# Patterns are extended regular expressions (grep -E) on repo-relative paths / added lines.
+# Rules and rationale: docs/references/agent-harness.md. This file is gate configuration itself.
+
+# Paths whose changes trigger the Stop-hook gate.
+WATCH_PATHS="src e2e public scripts"
+# Existing tests: agents must not edit or delete them (new test files are fine).
+TEST_PATTERN='\.spec\.ts$'
+# Files and declarations counted for "the number of tests must not drop".
+TEST_COUNT_FILE_PATTERN='\.spec\.ts$'
+TEST_DECL_PATTERN='(^|[^.[:alnum:]_])(it|test)(\.each)?\('
+# Added lines that skip or focus tests.
+SKIP_PATTERN='(^|[^[:alnum:]_])(it|test|describe)\.(skip|only|todo|fixme)([^[:alnum:]_]|$)|(^|[^[:alnum:]_])(xit|xdescribe|fit|fdescribe)\('
+# Added lines that suppress rules.
+SUPPRESS_PATTERN='eslint-disable|stylelint-disable|markdownlint-disable|@ts-ignore|@ts-expect-error|@ts-nocheck|arch-exempt|nosemgrep|(istanbul|v8|c8) ignore'
+# Gate configuration: linters, arch tests, build/test config, hooks, CI, this policy.
+PROTECTED_PATTERN='^(eslint\.config\.mjs|\.stylelintrc\.json|\.markdownlint-cli2\.jsonc|\.dependency-cruiser\.cjs|knip\.json|tsconfig[^/]*\.json|angular\.json|playwright\.config\.ts|federation\.config\.mjs|\.prettierrc|\.prettierignore|lefthook\.yml|justfile|\.change-policy|renovate\.json|tests/architecture/|tools/|scripts/check-|\.claude/|\.github/|\.opengrep/|\.zap/|\.strix/)'
+# Dependency manifests (new packages need a human: slopsquatting).
+DEPENDENCY_PATTERN='^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml)$'
+# Not counted for the change size.
+SIZE_EXCLUDE_PATTERN='pnpm-lock\.yaml|\.md'
+MAX_CHANGED_LINES=800
+# Added lines in these paths are not checked for skips/suppressions (docs, the policy itself).
+POLICY_EXCLUDE_PATTERN='[^:]*\.md:|\.change-policy:|scripts/check-[^:]*:|\.claude/'
+# Test-first (red on the base code) and flakiness checks run on these test files.
+TEST_FIRST_PATTERN='^src/.*\.spec\.ts$'
+# Non-test files added with tests that must exist when running them against the base code.
+TEST_SUPPORT_PATTERN='^src/testing/'
+# Command run in the base worktree before `just test-files`.
+TEST_SETUP='pnpm install --frozen-lockfile --reporter=silent'
+FLAKY_RUNS=5
+# Local agent loop: fix attempts before escalating to a human.
+MAX_FIX_ATTEMPTS=3
+# Lines passed back to the agent from a failed gate.
+ERROR_PATTERN='error|Error|ERR|✖|×|FAIL|fail|Expected|expected|violation|Violations|BLOCKED'

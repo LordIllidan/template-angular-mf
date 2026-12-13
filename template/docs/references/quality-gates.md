@@ -49,3 +49,8 @@ harden-runner.
 
 Rule of thumb: when a review comment repeats, turn it into a lint rule, a test or a hook,
 with an error message that explains the fix.
+
+## Agent harness
+
+Gates against "fake green" (edited/skipped tests, suppressions, gate changes, new dependencies, oversized
+changes, tests that never failed, flaky tests, endless fix loops): [agent-harness.md](agent-harness.md).
