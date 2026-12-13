@@ -11,6 +11,16 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/protect-branch.sh\"",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -63,6 +73,7 @@
       "Bash(pnpm add:*)",
       "Bash(npm install:*)",
       "Bash(pnpm exec stylelint --fix:*)",
+      "Bash(gh pr merge:*)",
       "Bash(gh pr edit:*)",
       "Bash(gh label:*)",
       "Bash(gh issue edit:*)",

@@ -30,6 +30,9 @@ config: `http://localhost:[[ dev_port ]]/?remotes=<name>@http://localhost:<port>
 shell with `?remotes=[[ federation_name ]]@http://localhost:[[ dev_port ]]/remoteEntry.json`.
 [%- endif %]
 
+After the first push, a repo admin runs `just protect` once: GitHub then blocks merges with red checks
+and pushes to main (docs/references/quality-gates.md, Enforcement).
+
 ## Documentation
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): layers and rules
