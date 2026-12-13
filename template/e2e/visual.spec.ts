@@ -58,7 +58,10 @@ for (const { name, path, ready } of PAGES) {
       // Kept in test-results/ (local) and attached to the HTML report (CI artifact).
       const screenshot = testInfo.outputPath(`${viewport.name}.png`);
       await page.screenshot({ path: screenshot, fullPage: true, animations: 'disabled' });
-      await testInfo.attach(`${name} @ ${viewport.name}`, { path: screenshot, contentType: 'image/png' });
+      await testInfo.attach(`${name} @ ${viewport.name}`, {
+        path: screenshot,
+        contentType: 'image/png',
+      });
     });
   }
 }
