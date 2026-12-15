@@ -7,6 +7,43 @@ import type { Routes } from '@angular/router';
  * - Use relative paths only; never assume the mount path.
  * - Provide feature services here (route `providers`), not in app.config.ts.
  */
+[% if remote_preset == 'knowledge-base' -%]
+export const routes: Routes = [
+  {
+    path: '',
+    title: '[[ display_name ]]',
+    loadComponent: () => import('../shared/ui/section-layout').then((m) => m.SectionLayout),
+    // Tabs of the section layout (bound to its `sections` input).
+    data: {
+      sections: [
+        { path: 'wyszukiwarka', label: 'Wyszukiwarka', testId: 'nav-search' },
+        { path: 'graf', label: 'Eksplorator grafu', testId: 'nav-graph' },
+        { path: 'kurator', label: 'Kurator', testId: 'nav-curation' },
+      ],
+    },
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'wyszukiwarka' },
+      {
+        path: 'wyszukiwarka',
+        title: 'Wyszukiwarka · [[ display_name ]]',
+        loadComponent: () =>
+          import('../features/search/pages/search-page').then((m) => m.SearchPage),
+      },
+      {
+        path: 'graf',
+        title: 'Eksplorator grafu · [[ display_name ]]',
+        loadComponent: () => import('../features/graph/pages/graph-page').then((m) => m.GraphPage),
+      },
+      {
+        path: 'kurator',
+        title: 'Kurator · [[ display_name ]]',
+        loadComponent: () =>
+          import('../features/curation/pages/curation-page').then((m) => m.CurationPage),
+      },
+    ],
+  },
+];
+[% else -%]
 export const routes: Routes = [
   {
     path: '',
@@ -15,3 +52,4 @@ export const routes: Routes = [
       import('../features/example/pages/example-list-page').then((m) => m.ExampleListPage),
   },
 ];
+[% endif -%]

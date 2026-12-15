@@ -23,10 +23,19 @@ app_kind:
     Remote (domain micro-frontend): remote
   default: remote
 
+remote_preset:
+  type: str
+  help: What the remote starts with
+  choices:
+    Example feature (CRUD list against the dotnet-api / java-api example): example
+    Knowledge base UI (search, graph explorer, curation; knowledge-base template API): knowledge-base
+  default: example
+  when: "[[ app_kind == 'remote' ]]"
+
 project_name:
   type: str
   help: Repo / package name (kebab-case), e.g. mfe-orders or shell-app
-  default: "[[ 'shell-app' if app_kind == 'shell' else 'mfe-example' ]]"
+  default: "[[ 'shell-app' if app_kind == 'shell' else ('mfe-kb' if remote_preset == 'knowledge-base' else 'mfe-example') ]]"
   validator: >-
     [% if not (project_name | regex_search('^[a-z][a-z0-9-]*[a-z0-9]$')) %]
     must be kebab-case: lowercase letters, digits and dashes
@@ -44,7 +53,7 @@ federation_name:
 display_name:
   type: str
   help: Human-readable name shown in navigation / title
-  default: "[[ 'Portal' if app_kind == 'shell' else federation_name | capitalize ]]"
+  default: "[[ 'Portal' if app_kind == 'shell' else ('Baza wiedzy' if remote_preset == 'knowledge-base' else federation_name | capitalize) ]]"
 
 domain:
   type: str
@@ -69,7 +78,7 @@ selector_prefix:
 dev_port:
   type: int
   help: Local dev server port (each repo should get a unique default)
-  default: "[[ 4200 if app_kind == 'shell' else 4201 ]]"
+  default: "[[ 4200 if app_kind == 'shell' else (4202 if remote_preset == 'knowledge-base' else 4201) ]]"
 
 owner:
   type: str
@@ -85,6 +94,24 @@ system_name:
   type: str
   help: System this app belongs to (Backstage system / system wrapper repo name)
   default: my-system
+
+kb_api_base:
+  type: str
+  help: >-
+    Same-origin path under which the gateway exposes the knowledge-base API (its /api/* routes),
+    e.g. /api or /api/kb when the gateway prefixes it
+  default: /api
+  when: "[[ app_kind == 'remote' and remote_preset == 'knowledge-base' ]]"
+  validator: >-
+    [% if not (kb_api_base | regex_search('^/api(/[a-z0-9-]+)*$')) %]
+    must start with /api (the dev proxy and the gateway route /api), e.g. /api or /api/kb
+    [% endif %]
+
+kb_service:
+  type: str
+  help: project_name of the knowledge-base service this UI calls (Backstage API <name>-api)
+  default: kb-example
+  when: "[[ app_kind == 'remote' and remote_preset == 'knowledge-base' ]]"
 
 description:
   type: str

@@ -1,0 +1,49 @@
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { MatTabsModule } from '@angular/material/tabs';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+
+/** A section of the remote: relative route path and Polish label. */
+export interface Section {
+  readonly path: string;
+  readonly label: string;
+  readonly testId: string;
+}
+
+/**
+ * Tab navigation between the remote's sections, rendered inside the shell's <main>.
+ * The sections come from the route's `data.sections` (component input binding), so this
+ * component knows nothing about the features.
+ */
+@Component({
+  selector: '[[ selector_prefix ]]-section-layout',
+  imports: [MatTabsModule, RouterLink, RouterLinkActive, RouterOutlet],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <nav mat-tab-nav-bar aria-label="[[ display_name ]]: sekcje" [tabPanel]="panel">
+      @for (section of sections(); track section.path) {
+        <a
+          #active="routerLinkActive"
+          mat-tab-link
+          routerLinkActive
+          [routerLink]="section.path"
+          [active]="active.isActive"
+          [attr.data-testid]="section.testId"
+        >
+          {{ section.label }}
+        </a>
+      }
+    </nav>
+    <mat-tab-nav-panel #panel class="panel">
+      <router-outlet />
+    </mat-tab-nav-panel>
+  `,
+  styles: `
+    .panel {
+      display: block;
+      padding-block: 16px;
+    }
+  `,
+})
+export class SectionLayout {
+  readonly sections = input<readonly Section[]>([]);
+}

@@ -29,6 +29,23 @@ config: `http://localhost:[[ dev_port ]]/?remotes=<name>@http://localhost:<port>
 `just dev` runs the remote standalone (with a small harness). To see it inside the shell, open the
 shell with `?remotes=[[ federation_name ]]@http://localhost:[[ dev_port ]]/remoteEntry.json`.
 [%- endif %]
+[%- if app_kind == 'remote' and remote_preset == 'knowledge-base' %]
+
+## Knowledge base UI
+
+UI of the knowledge-base service (`[[ kb_service ]]`, Copier template `knowledge-base`), three sections:
+
+| Route | Screen | API |
+|---|---|---|
+| `/[[ route_path ]]/wyszukiwarka` | search box, grounded answer (mode local/global/auto) with citations, hits with highlighted snippets | `POST /search`, `POST /answer` |
+| `/[[ route_path ]]/graf` | neighbourhood of an entity as facts (subject – relation – object) with evidence, hops, "as of" date, paths between two entities | `POST /graph/expand`, `GET /graph/paths`, `GET /ontology` |
+| `/[[ route_path ]]/kurator` | queue of rejected facts (accept/dismiss, 409 reasons) and merge candidates (merge/reject); needs scope `kb.curate` | `/curation/*` |
+
+The API is called same-origin under `[[ kb_api_base ]]` (`src/app/core/kb-api/kb-api.ts`); the gateway/BFF turns
+the session into the Bearer token. Locally `scripts/kb-api-mock.mjs` serves a small fixed graph (set `API_URL`
+to use a real gateway). Errors are RFC 9457 problem+json and are shown in Polish (`core/kb-api/api-error.ts`),
+including `429` with `Retry-After`.
+[%- endif %]
 
 ## Documentation
 

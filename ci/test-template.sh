@@ -2,6 +2,7 @@
 # Renders the angular-mf template variants and runs their quality gates.
 # Used locally and in this repo's CI (.github/workflows/template.yml).
 #
+# Variants: shell, remote (example preset), remote (knowledge-base preset).
 # Usage: ci/test-template.sh [out_dir] [recipes] [--integration]
 #   out_dir        where to render (default: ./.template-test, git-ignored)
 #   recipes        space-separated `just` recipes to run in each repo (default: "check")
@@ -28,8 +29,10 @@ render() {
 # Defaults on purpose: the default remote ("example", port 4201) is what the default shell registers.
 render shell-app --data app_kind=shell
 render mfe-example --data app_kind=remote
+# Knowledge-base UI preset (port 4202, API mocked by scripts/kb-api-mock.mjs).
+render mfe-kb --data app_kind=remote --data remote_preset=knowledge-base
 
-for dir in shell-app mfe-example; do
+for dir in shell-app mfe-example mfe-kb; do
   echo "::group::$dir: install + $RECIPES"
   (
     cd "$OUT/$dir"

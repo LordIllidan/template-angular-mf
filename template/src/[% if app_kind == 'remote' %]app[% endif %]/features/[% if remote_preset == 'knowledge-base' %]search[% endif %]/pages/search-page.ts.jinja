@@ -1,0 +1,109 @@
+import { DOCUMENT } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { queryTerms } from '../../../shared/text/highlight';
+import { KbSearch } from '../data-access/kb-search';
+import { ANSWER_MODES, type AnswerMode } from '../model/search';
+import { AnswerPanel } from '../ui/answer-panel';
+import { HitList } from '../ui/hit-list';
+
+/** Search: a question gets a grounded answer (with citations) and the list of matching passages. */
+@Component({
+  selector: '[[ selector_prefix ]]-search-page',
+  imports: [
+    FormsModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    AnswerPanel,
+    HitList,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <h1>Wyszukiwarka</h1>
+    <form class="query" data-testid="search-form" (ngSubmit)="submit()">
+      <mat-form-field appearance="outline" class="question">
+        <mat-label>Pytanie lub fraza</mat-label>
+        <input matInput name="query" maxlength="2000" data-testid="query" [(ngModel)]="query" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="mode">
+        <mat-label>Tryb odpowiedzi</mat-label>
+        <mat-select name="mode" data-testid="mode" [(ngModel)]="mode">
+          @for (option of modes; track option.value) {
+            <mat-option [value]="option.value">{{ option.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <button mat-flat-button type="submit" data-testid="search">Szukaj</button>
+    </form>
+
+    <div class="status" role="status">
+      @if (store.answering() || store.searching()) {
+        <p data-testid="busy">Szukam w bazie wiedzy…</p>
+      }
+    </div>
+    @if (store.answerError(); as error) {
+      <p class="error" role="alert" data-testid="answer-error">{{ error.message }}</p>
+    }
+    @if (store.answer(); as answer) {
+      <[[ selector_prefix ]]-answer-panel [answer]="answer" [hitIds]="hitIds()" (showHit)="showHit($event)" />
+    }
+
+    @if (store.query()) {
+      <h2>Wyniki wyszukiwania</h2>
+      @if (store.searchError(); as error) {
+        <p class="error" role="alert" data-testid="search-error">{{ error.message }}</p>
+      } @else if (!store.searching()) {
+        <[[ selector_prefix ]]-hit-list [hits]="store.hits()" [terms]="terms()" [selected]="selected()" />
+      }
+    }
+  `,
+  styles: `
+    .query {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 12px;
+      align-items: baseline;
+    }
+
+    .question {
+      flex: 1 1 280px;
+      min-width: 0;
+    }
+
+    .mode {
+      flex: 0 1 260px;
+      min-width: 0;
+    }
+
+    .error {
+      color: var(--mat-sys-error);
+    }
+  `,
+})
+export class SearchPage {
+  protected readonly store = inject(KbSearch);
+  private readonly document = inject(DOCUMENT);
+  protected readonly modes = ANSWER_MODES;
+  protected readonly query = signal(this.store.query());
+  protected readonly mode = signal<AnswerMode>('auto');
+  protected readonly selected = signal<number | null>(null);
+  protected readonly terms = computed(() => queryTerms(this.store.query()));
+  protected readonly hitIds = computed(() => this.store.hits().map((hit) => hit.chunkId));
+
+  protected async submit(): Promise<void> {
+    this.selected.set(null);
+    await this.store.ask(this.query(), this.mode());
+  }
+
+  /** Citation -> hit: mark it and move keyboard focus there (the hit has tabindex="-1"). */
+  protected showHit(chunkId: number): void {
+    this.selected.set(chunkId);
+    this.document.getElementById(`hit-${String(chunkId)}`)?.focus();
+  }
+}

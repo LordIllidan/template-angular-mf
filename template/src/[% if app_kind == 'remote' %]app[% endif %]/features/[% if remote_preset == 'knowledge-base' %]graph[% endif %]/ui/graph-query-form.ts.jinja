@@ -1,0 +1,68 @@
+import { ChangeDetectionStrategy, Component, model, output } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { HOP_OPTIONS } from '../model/graph';
+
+/** Start of the exploration: an entity (or question), number of hops and an optional "as of" date. */
+@Component({
+  selector: '[[ selector_prefix ]]-graph-query-form',
+  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <form class="form" data-testid="graph-form" (ngSubmit)="requested.emit()">
+      <mat-form-field appearance="outline" class="query">
+        <mat-label>Encja lub pytanie</mat-label>
+        <input
+          matInput
+          name="query"
+          maxlength="2000"
+          data-testid="entity-query"
+          [(ngModel)]="query"
+        />
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="small">
+        <mat-label>Liczba skoków</mat-label>
+        <mat-select name="hops" data-testid="hops" [(ngModel)]="hops">
+          @for (option of hopOptions; track option) {
+            <mat-option [value]="option">{{ option }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="small">
+        <mat-label>Stan na dzień</mat-label>
+        <input matInput type="date" name="asOf" data-testid="as-of" [(ngModel)]="asOf" />
+        <mat-hint>Opcjonalnie: tylko relacje ważne tego dnia</mat-hint>
+      </mat-form-field>
+      <button mat-flat-button type="submit" data-testid="expand">Pokaż sąsiedztwo</button>
+    </form>
+  `,
+  styles: `
+    .form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 12px;
+      align-items: baseline;
+    }
+
+    .query {
+      flex: 1 1 260px;
+      min-width: 0;
+    }
+
+    .small {
+      flex: 0 1 200px;
+      min-width: 0;
+    }
+  `,
+})
+export class GraphQueryForm {
+  readonly query = model('');
+  readonly hops = model(2);
+  /** YYYY-MM-DD or '' (no date). */
+  readonly asOf = model('');
+  readonly requested = output();
+  protected readonly hopOptions = HOP_OPTIONS;
+}
