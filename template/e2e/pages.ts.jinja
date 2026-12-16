@@ -10,6 +10,12 @@ export const PAGES = [
     ready: 'remote-unavailable',
   },
 ] as const;
+[%- elif remote_preset == 'knowledge-base' -%]
+export const PAGES = [
+  { name: 'search', path: '/[[ route_path ]]/wyszukiwarka', ready: 'search-form' },
+  { name: 'graph explorer', path: '/[[ route_path ]]/graf', ready: 'graph-form' },
+  { name: 'curation', path: '/[[ route_path ]]/kurator', ready: 'rejected-facts' },
+] as const;
 [%- else -%]
 export const PAGES = [{ name: 'example list', path: '/[[ route_path ]]', ready: 'example-table' }] as const;
 [%- endif %]

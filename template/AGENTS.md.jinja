@@ -57,6 +57,11 @@ Before saying a task is done: `just check` passes and, for UI changes, `just e2e
 - No build-time `environments/*`; runtime configuration comes from `public/*.json`.
 - Call APIs with same-origin paths (`/api/...`) via `HttpClient`/`httpResource` in `data-access/`; never store
   tokens (BFF session). Locally `just dev` starts `scripts/dev-api-mock.mjs`; set `API_URL` for a real gateway.
+[%- if app_kind == 'remote' and remote_preset == 'knowledge-base' %]
+- Knowledge-base API: contract = `docs/api/openapi.json` of the knowledge-base service (`[[ kb_service ]]`). Build URLs
+  with `kbUrl(inject(KB_API_BASE), ...)` and map errors with `toApiError` (`src/app/core/kb-api/`). When the
+  contract changes, update the DTOs in `data-access/` and `scripts/kb-api-mock.mjs` together.
+[%- endif %]
 - Don't edit `.copier-answers.yml` or CI workflows; template updates arrive via `copier update`.
 - Repeated review feedback should become a lint rule or test, not a new line here.
 

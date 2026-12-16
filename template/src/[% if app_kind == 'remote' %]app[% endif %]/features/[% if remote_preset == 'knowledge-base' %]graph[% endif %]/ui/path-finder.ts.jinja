@@ -1,0 +1,90 @@
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
+import { type Entity, HOP_OPTIONS, type PathQuery } from '../model/graph';
+
+/** Chooses two entities of the current neighbourhood to look for the paths between them. */
+@Component({
+  selector: '[[ selector_prefix ]]-path-finder',
+  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatSelectModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <form class="form" data-testid="path-form" (ngSubmit)="submit()">
+      <mat-form-field appearance="outline" class="end">
+        <mat-label>Od encji</mat-label>
+        <mat-select name="from" data-testid="path-from" [(ngModel)]="fromId">
+          @for (entity of entities(); track entity.id) {
+            <mat-option [value]="entity.id">{{ optionLabel(entity) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="end">
+        <mat-label>Do encji</mat-label>
+        <mat-select name="to" data-testid="path-to" [(ngModel)]="toId">
+          @for (entity of entities(); track entity.id) {
+            <mat-option [value]="entity.id">{{ optionLabel(entity) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="hops">
+        <mat-label>Maks. skoków</mat-label>
+        <mat-select name="maxHops" data-testid="path-hops" [(ngModel)]="maxHops">
+          @for (option of hopOptions; track option) {
+            <mat-option [value]="option">{{ option }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <button mat-stroked-button type="submit" data-testid="find-paths" [disabled]="!ready()">
+        Znajdź ścieżki
+      </button>
+    </form>
+  `,
+  styles: `
+    .form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 12px;
+      align-items: baseline;
+    }
+
+    .end {
+      flex: 1 1 220px;
+      min-width: 0;
+    }
+
+    .hops {
+      flex: 0 1 160px;
+      min-width: 0;
+    }
+  `,
+})
+export class PathFinder {
+  readonly entities = input.required<readonly Entity[]>();
+  /** Polish name of an entity class (from the ontology). */
+  readonly classLabel = input<(iri: string) => string>((iri) => iri);
+  readonly find = output<PathQuery>();
+
+  protected readonly hopOptions = HOP_OPTIONS;
+  protected readonly fromId = signal<number | null>(null);
+  protected readonly toId = signal<number | null>(null);
+  protected readonly maxHops = signal(3);
+  protected readonly ready = computed(() => {
+    const from = this.fromId();
+    const to = this.toId();
+    return from !== null && to !== null && from !== to;
+  });
+
+  protected optionLabel(entity: Entity): string {
+    return `${entity.name} (${this.classLabel()(entity.classIri)})`;
+  }
+
+  protected submit(): void {
+    const fromId = this.fromId();
+    const toId = this.toId();
+    if (fromId !== null && toId !== null && fromId !== toId) {
+      this.find.emit({ fromId, toId, maxHops: this.maxHops() });
+    }
+  }
+}

@@ -21,6 +21,11 @@ spec:
   # Contract exposed to the shell (docs/contract.md)
   providesApis:
     - [[ federation_name ]]-mfe-routes
+[%- if remote_preset == 'knowledge-base' %]
+  # Knowledge-base API (templates/knowledge-base) called through the gateway
+  consumesApis:
+    - [[ kb_service ]]-api
+[%- endif %]
 [%- else %]
   consumesApis: []
 [%- endif %]

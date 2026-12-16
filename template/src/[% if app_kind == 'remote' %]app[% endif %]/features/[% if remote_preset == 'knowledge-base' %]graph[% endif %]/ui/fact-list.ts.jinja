@@ -1,0 +1,117 @@
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { snippet } from '../../../shared/text/highlight';
+import type { Entity, Fact } from '../model/graph';
+
+/**
+ * Facts as sentences (subject - relation - object) with validity and evidence passages.
+ * A list, not a canvas graph: readable by screen readers and at 320 px. Entities are buttons
+ * that make them the new starting point.
+ */
+@Component({
+  selector: '[[ selector_prefix ]]-fact-list',
+  imports: [MatButtonModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <ul class="facts" [attr.data-testid]="testId()">
+      @for (fact of facts(); track fact.id) {
+        <li class="fact" data-testid="fact">
+          <p class="triple">
+            <button
+              mat-button
+              type="button"
+              class="entity"
+              [attr.aria-label]="'Pokaż sąsiedztwo: ' + fact.subject.name"
+              (click)="explore.emit(fact.subject)"
+            >
+              {{ fact.subject.name }}
+            </button>
+            <span class="relation" data-testid="relation">{{ fact.relation }}</span>
+            <button
+              mat-button
+              type="button"
+              class="entity"
+              [attr.aria-label]="'Pokaż sąsiedztwo: ' + fact.object.name"
+              (click)="explore.emit(fact.object)"
+            >
+              {{ fact.object.name }}
+            </button>
+          </p>
+          @if (fact.validity) {
+            <p class="validity" data-testid="validity">Obowiązuje {{ fact.validity }}</p>
+          }
+          @for (item of fact.evidence; track item.chunkId) {
+            <blockquote class="evidence" data-testid="evidence">
+              <p class="passage">{{ passage(item.content) }}</p>
+              <p class="source">{{ item.title }}{{ item.heading ? ': ' + item.heading : '' }}</p>
+            </blockquote>
+          }
+        </li>
+      } @empty {
+        <li class="empty" data-testid="no-facts">Brak faktów.</li>
+      }
+    </ul>
+  `,
+  styles: `
+    .facts {
+      display: grid;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .fact {
+      padding: 8px 12px;
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: 12px;
+    }
+
+    .triple {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 8px;
+      align-items: center;
+      margin: 0;
+    }
+
+    .entity {
+      max-width: 100%;
+      height: auto;
+      white-space: normal;
+      text-align: start;
+    }
+
+    .relation {
+      font: var(--mat-sys-label-large);
+      color: var(--mat-sys-on-surface-variant);
+    }
+
+    .validity,
+    .source {
+      margin: 4px 0;
+      font: var(--mat-sys-body-small);
+      color: var(--mat-sys-on-surface-variant);
+    }
+
+    .evidence {
+      margin: 8px 0 0;
+      padding-inline-start: 12px;
+      border-inline-start: 3px solid var(--mat-sys-outline-variant);
+    }
+
+    .passage {
+      margin: 0;
+    }
+  `,
+})
+export class FactList {
+  readonly facts = input.required<readonly Fact[]>();
+  readonly testId = input('fact-list');
+  /** The user wants to explore the neighbourhood of this entity. */
+  readonly explore = output<Entity>();
+
+  protected passage(content: string): string {
+    return snippet(content, [], 220);
+  }
+}

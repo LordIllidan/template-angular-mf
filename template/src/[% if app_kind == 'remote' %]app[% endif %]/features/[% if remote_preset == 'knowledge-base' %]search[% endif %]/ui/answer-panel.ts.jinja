@@ -1,0 +1,99 @@
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { snippet } from '../../../shared/text/highlight';
+import type { Answer } from '../model/search';
+
+/**
+ * Grounded answer with its citations. A citation that is also in the hit list gets a button
+ * that moves focus to that hit; the others show their passage inline.
+ */
+@Component({
+  selector: '[[ selector_prefix ]]-answer-panel',
+  imports: [MatButtonModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <section class="answer" aria-labelledby="answer-heading" data-testid="answer">
+      <h2 id="answer-heading">Odpowiedź</h2>
+      @if (answer().grounded) {
+        <p class="grounding" data-testid="answer-grounding">
+          Odpowiedź oparta na cytowanych źródłach.
+        </p>
+      } @else {
+        <p class="grounding ungrounded" data-testid="answer-grounding">
+          Uwaga: tej odpowiedzi nie potwierdza żadne źródło z bazy wiedzy.
+        </p>
+      }
+      <p class="text" data-testid="answer-text">{{ answer().text }}</p>
+      @if (answer().citations.length > 0) {
+        <h3 class="sources">Źródła</h3>
+        <ol class="citations" data-testid="citations">
+          @for (citation of answer().citations; track citation.chunkId) {
+            <li class="citation">
+              <span class="cite-title">{{ citation.title }}</span>
+              @if (citation.heading) {
+                <span class="cite-heading">: {{ citation.heading }}</span>
+              }
+              @if (hitIds().includes(citation.chunkId)) {
+                <button
+                  mat-button
+                  type="button"
+                  [attr.aria-label]="'Pokaż w wynikach: ' + citation.title"
+                  [attr.data-testid]="'citation-' + citation.chunkId"
+                  (click)="showHit.emit(citation.chunkId)"
+                >
+                  Pokaż w wynikach
+                </button>
+              } @else {
+                <blockquote class="passage">{{ passage(citation.content) }}</blockquote>
+              }
+            </li>
+          }
+        </ol>
+      }
+    </section>
+  `,
+  styles: `
+    .answer {
+      padding: 16px;
+      border-radius: 12px;
+      background: var(--mat-sys-surface-container);
+    }
+
+    .grounding {
+      font: var(--mat-sys-label-large);
+      color: var(--mat-sys-primary);
+    }
+
+    .ungrounded {
+      color: var(--mat-sys-error);
+    }
+
+    .text {
+      white-space: pre-line;
+    }
+
+    .sources {
+      font: var(--mat-sys-title-small);
+    }
+
+    .cite-title {
+      font: var(--mat-sys-label-large);
+    }
+
+    .passage {
+      margin: 4px 0 8px;
+      font: var(--mat-sys-body-small);
+      color: var(--mat-sys-on-surface-variant);
+    }
+  `,
+})
+export class AnswerPanel {
+  readonly answer = input.required<Answer>();
+  /** Chunk ids present in the hit list (citations of these can link to them). */
+  readonly hitIds = input<readonly number[]>([]);
+  readonly showHit = output<number>();
+
+  protected passage(content: string): string {
+    return snippet(content, [], 200);
+  }
+}

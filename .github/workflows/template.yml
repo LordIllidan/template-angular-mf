@@ -17,7 +17,7 @@ concurrency:
 jobs:
   angular-mf:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     permissions:
       contents: read
     steps:

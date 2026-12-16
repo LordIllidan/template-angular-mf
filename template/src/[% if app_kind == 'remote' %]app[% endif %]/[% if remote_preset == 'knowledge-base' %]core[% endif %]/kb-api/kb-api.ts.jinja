@@ -1,0 +1,19 @@
+import { InjectionToken } from '@angular/core';
+
+/**
+ * Same-origin base path of the knowledge-base API (the `/api/*` routes of the knowledge-base template,
+ * docs/api/openapi.json there). Like every API of the system it goes through the gateway/BFF, which turns
+ * the session into the Bearer token (scopes kb.read, kb.curate); the browser never sees the token.
+ * Locally proxy.conf.mjs forwards it to scripts/kb-api-mock.mjs, or to API_URL (a real gateway).
+ * A gateway that prefixes the service (e.g. /api/kb) is configured by the Copier answer `kb_api_base`,
+ * or per route: `providers: [{ provide: KB_API_BASE, useValue: '/api/kb' }]`.
+ */
+export const KB_API_BASE = new InjectionToken<string>('KB_API_BASE', {
+  providedIn: 'root',
+  factory: () => '[[ kb_api_base ]]',
+});
+
+/** URL of a knowledge-base endpoint, e.g. `kbUrl('/api', 'graph/expand')` -> `/api/graph/expand`. */
+export function kbUrl(base: string, path: string): string {
+  return `${base.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`;
+}

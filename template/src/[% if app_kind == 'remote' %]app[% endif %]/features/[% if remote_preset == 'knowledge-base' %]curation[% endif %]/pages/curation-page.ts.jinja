@@ -1,0 +1,85 @@
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { type Decision, KbCuration } from '../data-access/kb-curation';
+import type { ItemErrors } from '../model/curation';
+import { MergeCandidateList } from '../ui/merge-candidate-list';
+import { RejectedFactList } from '../ui/rejected-fact-list';
+
+/** Curator's queue (scope kb.curate): rejected facts and merge candidates. */
+@Component({
+  selector: '[[ selector_prefix ]]-curation-page',
+  imports: [MergeCandidateList, RejectedFactList],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <h1>Kurator</h1>
+    <p class="intro">
+      Decyzje kuratora są zapisywane w dzienniku. Fakt można zaakceptować tylko wtedy, gdy pozwala
+      na to aktualna ontologia.
+    </p>
+    <div class="status" role="status" data-testid="curation-status">{{ notice() }}</div>
+
+    <section aria-labelledby="facts-heading">
+      <h2 id="facts-heading">Odrzucone fakty</h2>
+      @if (curation.factsError(); as error) {
+        <p class="error" role="alert" data-testid="facts-error">{{ error.message }}</p>
+      } @else {
+        <[[ selector_prefix ]]-rejected-fact-list
+          [attr.aria-busy]="curation.factsLoading()"
+          [facts]="curation.facts()"
+          [errors]="factErrors()"
+          [busy]="busy()"
+          (accept)="decide('accept', $event)"
+          (dismiss)="decide('dismiss', $event)"
+        />
+      }
+    </section>
+
+    <section aria-labelledby="candidates-heading">
+      <h2 id="candidates-heading">Kandydaci do scalenia</h2>
+      @if (curation.candidatesError(); as error) {
+        <p class="error" role="alert" data-testid="candidates-error">{{ error.message }}</p>
+      } @else {
+        <[[ selector_prefix ]]-merge-candidate-list
+          [attr.aria-busy]="curation.candidatesLoading()"
+          [candidates]="curation.candidates()"
+          [errors]="candidateErrors()"
+          [busy]="busy()"
+          (merge)="decide('merge', $event)"
+          (reject)="decide('reject', $event)"
+        />
+      }
+    </section>
+  `,
+  styles: `
+    .intro {
+      color: var(--mat-sys-on-surface-variant);
+    }
+
+    .error {
+      color: var(--mat-sys-error);
+    }
+  `,
+})
+export class CurationPage {
+  protected readonly curation = inject(KbCuration);
+  protected readonly notice = signal('');
+  protected readonly busy = signal<number | null>(null);
+  protected readonly factErrors = signal<ItemErrors>(new Map());
+  protected readonly candidateErrors = signal<ItemErrors>(new Map());
+
+  protected async decide(decision: Decision, id: number): Promise<void> {
+    const errors =
+      decision === 'accept' || decision === 'dismiss' ? this.factErrors : this.candidateErrors;
+    this.busy.set(id);
+    this.notice.set('');
+    const result = await this.curation.decide(decision, id);
+    this.busy.set(null);
+    const next = new Map(errors());
+    if (result.ok) {
+      next.delete(id);
+      this.notice.set(result.message);
+    } else {
+      next.set(id, result.error.message);
+    }
+    errors.set(next);
+  }
+}

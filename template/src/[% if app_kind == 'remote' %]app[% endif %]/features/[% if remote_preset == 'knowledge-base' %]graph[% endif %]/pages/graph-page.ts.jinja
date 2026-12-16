@@ -1,0 +1,112 @@
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { KbGraph } from '../data-access/kb-graph';
+import type { Entity, PathQuery } from '../model/graph';
+import { FactList } from '../ui/fact-list';
+import { GraphQueryForm } from '../ui/graph-query-form';
+import { PathFinder } from '../ui/path-finder';
+
+/** Graph explorer: neighbourhood of an entity as facts with evidence, and paths between two entities. */
+@Component({
+  selector: '[[ selector_prefix ]]-graph-page',
+  imports: [FactList, GraphQueryForm, PathFinder],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <h1>Eksplorator grafu</h1>
+    <[[ selector_prefix ]]-graph-query-form
+      [(query)]="query"
+      [(hops)]="hops"
+      [(asOf)]="asOf"
+      (requested)="expandQuery()"
+    />
+
+    <div role="status">
+      @if (graph.loading()) {
+        <p data-testid="graph-busy">Wczytuję sąsiedztwo…</p>
+      }
+    </div>
+    @if (graph.error(); as error) {
+      <p class="error" role="alert" data-testid="graph-error">{{ error.message }}</p>
+    }
+
+    @if (graph.loaded()) {
+      <h2>Sąsiedztwo</h2>
+      <p class="seeds" data-testid="seeds">
+        @if (graph.seeds().length > 0) {
+          Punkt startowy:
+          @for (seed of graph.seeds(); track seed.id) {
+            <strong>{{ seed.name }}</strong> ({{ graph.classLabel(seed.classIri) }}){{
+              $last ? '' : ', '
+            }}
+          }
+        } @else {
+          Nie znaleziono encji pasującej do zapytania.
+        }
+      </p>
+      <[[ selector_prefix ]]-fact-list [facts]="graph.facts()" (explore)="explore($event)" />
+
+      @if (graph.entities().length > 1) {
+        <h2>Ścieżki między encjami</h2>
+        <[[ selector_prefix ]]-path-finder
+          [entities]="graph.entities()"
+          [classLabel]="classLabel"
+          (find)="findPaths($event)"
+        />
+        @if (graph.pathsError(); as error) {
+          <p class="error" role="alert" data-testid="paths-error">{{ error.message }}</p>
+        }
+        @if (graph.paths(); as paths) {
+          <div data-testid="paths">
+            @for (path of paths; track $index) {
+              <h3>
+                Ścieżka {{ $index + 1 }} ({{ path.length }}
+                {{ path.length === 1 ? 'krok' : 'kroki' }})
+              </h3>
+              <[[ selector_prefix ]]-fact-list testId="path" [facts]="path" (explore)="explore($event)" />
+            } @empty {
+              <p data-testid="no-paths">Te encje nie są połączone w podanej liczbie skoków.</p>
+            }
+          </div>
+        }
+      }
+    }
+  `,
+  styles: `
+    .error {
+      color: var(--mat-sys-error);
+    }
+  `,
+})
+export class GraphPage {
+  protected readonly graph = inject(KbGraph);
+  protected readonly query = signal('');
+  protected readonly hops = signal(2);
+  protected readonly asOf = signal('');
+  protected readonly classLabel = (iri: string): string => this.graph.classLabel(iri);
+
+  protected async expandQuery(): Promise<void> {
+    if (this.query().trim() === '') {
+      return;
+    }
+    await this.graph.expand({
+      query: this.query(),
+      entityIds: [],
+      hops: this.hops(),
+      asOf: this.asOf() === '' ? null : this.asOf(),
+    });
+  }
+
+  /** Re-centres the exploration on an entity of the current facts. */
+  protected async explore(entity: Entity): Promise<void> {
+    this.query.set(entity.name);
+    await this.graph.expand({
+      query: '',
+      entityIds: [entity.id],
+      hops: this.hops(),
+      asOf: this.asOf() === '' ? null : this.asOf(),
+    });
+  }
+
+  protected async findPaths(query: PathQuery): Promise<void> {
+    await this.graph.findPaths(query);
+  }
+}

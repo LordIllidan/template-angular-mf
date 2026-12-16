@@ -1,6 +1,18 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('[[ federation_name ]] (standalone)', () => {
+[%- if remote_preset == 'knowledge-base' %]
+  test('redirects to the search section and switches sections with the tabs', async ({ page }) => {
+    await page.goto('/');
+    await expect(page).toHaveURL(/\/[[ route_path ]]\/wyszukiwarka$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Wyszukiwarka' })).toBeVisible();
+
+    await page.getByTestId('nav-graph').click();
+    await expect(page).toHaveURL(/\/[[ route_path ]]\/graf$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Eksplorator grafu' })).toBeVisible();
+    await expect(page).toHaveTitle(/Eksplorator grafu/);
+  });
+[%- else %]
   test('redirects to the mount path and lists items', async ({ page }) => {
     await page.goto('/');
     await expect(page).toHaveURL(/\/[[ route_path ]]$/);
@@ -13,6 +25,7 @@ test.describe('[[ federation_name ]] (standalone)', () => {
     await page.getByTestId('add-item').click();
     await expect(page.getByTestId('example-table')).toContainText('Z Playwrighta');
   });
+[%- endif %]
 
   test('serves remoteEntry.json for the shell', async ({ request }) => {
     const response = await request.get('/remoteEntry.json');

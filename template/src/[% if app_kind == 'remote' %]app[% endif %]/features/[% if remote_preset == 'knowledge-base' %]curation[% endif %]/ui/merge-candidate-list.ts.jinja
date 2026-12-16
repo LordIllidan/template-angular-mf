@@ -1,0 +1,100 @@
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import type { ItemErrors, MergeCandidate } from '../model/curation';
+
+/** Pairs of entities that may be the same thing; the curator merges or rejects each pair. */
+@Component({
+  selector: '[[ selector_prefix ]]-merge-candidate-list',
+  imports: [MatButtonModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <ul class="queue" data-testid="merge-candidates">
+      @for (candidate of candidates(); track candidate.id) {
+        <li class="item" data-testid="merge-candidate" [attr.aria-busy]="busy() === candidate.id">
+          <h3 class="title">
+            {{ candidate.entity.name }} ({{ candidate.entity.className }}) →
+            {{ candidate.target.name }} ({{ candidate.target.className }})
+          </h3>
+          <p class="detail">Podobieństwo {{ percent(candidate.score) }} · {{ candidate.reason }}</p>
+          @if (errors().get(candidate.id); as error) {
+            <p class="error" role="alert" data-testid="candidate-error">{{ error }}</p>
+          }
+          <div class="actions">
+            <button
+              mat-flat-button
+              type="button"
+              data-testid="merge"
+              [disabled]="busy() !== null"
+              (click)="merge.emit(candidate.id)"
+            >
+              Scal
+            </button>
+            <button
+              mat-stroked-button
+              type="button"
+              data-testid="reject-merge"
+              [disabled]="busy() !== null"
+              (click)="reject.emit(candidate.id)"
+            >
+              To różne encje
+            </button>
+          </div>
+        </li>
+      } @empty {
+        <li class="empty" data-testid="no-merge-candidates">Brak kandydatów do scalenia.</li>
+      }
+    </ul>
+  `,
+  styles: `
+    .queue {
+      display: grid;
+      gap: 12px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .item {
+      padding: 12px 16px;
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: 12px;
+    }
+
+    .title {
+      margin: 0;
+      font: var(--mat-sys-title-small);
+      overflow-wrap: anywhere;
+    }
+
+    .detail {
+      margin: 4px 0;
+      font: var(--mat-sys-body-small);
+      color: var(--mat-sys-on-surface-variant);
+      overflow-wrap: anywhere;
+    }
+
+    .error {
+      color: var(--mat-sys-error);
+      overflow-wrap: anywhere;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+  `,
+})
+export class MergeCandidateList {
+  readonly candidates = input.required<readonly MergeCandidate[]>();
+  /** Error messages of failed decisions, by candidate id. */
+  readonly errors = input<ItemErrors>(new Map());
+  readonly busy = input<number | null>(null);
+  readonly merge = output<number>();
+  readonly reject = output<number>();
+
+  protected percent(score: number): string {
+    return `${String(Math.round(score * 100))}%`;
+  }
+}

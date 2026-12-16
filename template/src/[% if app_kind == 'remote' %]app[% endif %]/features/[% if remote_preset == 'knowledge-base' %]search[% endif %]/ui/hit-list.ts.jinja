@@ -1,0 +1,91 @@
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { snippet } from '../../../shared/text/highlight';
+import { HighlightedText } from '../../../shared/ui/highlighted-text';
+import { channelsLabel, type Hit, scoreLabel } from '../model/search';
+
+/** Search hits: title, heading, snippet with the query terms marked, relevance and source. */
+@Component({
+  selector: '[[ selector_prefix ]]-hit-list',
+  imports: [HighlightedText],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <ol class="hits" data-testid="hit-list">
+      @for (hit of hits(); track hit.chunkId) {
+        <li
+          class="hit"
+          tabindex="-1"
+          data-testid="hit"
+          [id]="'hit-' + hit.chunkId"
+          [class.selected]="selected() === hit.chunkId"
+        >
+          <h3 class="title">{{ hit.title }}</h3>
+          @if (hit.heading) {
+            <p class="heading">{{ hit.heading }}</p>
+          }
+          <p class="snippet">
+            <[[ selector_prefix ]]-highlighted-text [text]="snippetOf(hit.content)" [terms]="terms()" />
+          </p>
+          <p class="meta">
+            Trafność {{ scoreLabel(hit.score) }} · wyszukiwanie: {{ channelsLabel(hit.channels) }} ·
+            <span class="uri">{{ hit.documentUri }}</span>
+          </p>
+        </li>
+      } @empty {
+        <li class="empty" data-testid="no-hits">Brak wyników dla tego zapytania.</li>
+      }
+    </ol>
+  `,
+  styles: `
+    .hits {
+      display: grid;
+      gap: 12px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .hit {
+      padding: 12px 16px;
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: 12px;
+    }
+
+    .hit.selected {
+      border-color: var(--mat-sys-primary);
+    }
+
+    .title {
+      margin: 0;
+      font: var(--mat-sys-title-medium);
+    }
+
+    .heading,
+    .meta {
+      margin: 4px 0;
+      font: var(--mat-sys-body-small);
+      color: var(--mat-sys-on-surface-variant);
+    }
+
+    .snippet {
+      margin: 8px 0;
+    }
+
+    .uri {
+      overflow-wrap: anywhere;
+    }
+  `,
+})
+export class HitList {
+  readonly hits = input.required<readonly Hit[]>();
+  /** Query terms to mark in the snippets. */
+  readonly terms = input<readonly string[]>([]);
+  /** Chunk id of the hit a citation pointed to. */
+  readonly selected = input<number | null>(null);
+
+  protected readonly scoreLabel = scoreLabel;
+  protected readonly channelsLabel = channelsLabel;
+
+  protected snippetOf(content: string): string {
+    return snippet(content, this.terms());
+  }
+}

@@ -1,10 +1,16 @@
 // Local stand-in for the API gateway, used by `just dev` and the e2e tests. NEVER deployed.
 // - /bff/*                 BFF session endpoints (cookie session; the browser never sees tokens)
 // - /api/example-items     same contract as the dotnet-api template (its docs/api/openapi.json)
+[%- if app_kind == 'remote' and remote_preset == 'knowledge-base' %]
+// - [[ kb_api_base ]]/...  knowledge-base API (scripts/kb-api-mock.mjs)
+[%- endif %]
 // Set API_URL to use a real gateway/BFF instead (see proxy.conf.mjs).
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { parseArgs } from 'node:util';
+[%- if app_kind == 'remote' and remote_preset == 'knowledge-base' %]
+import { knowledgeBaseApi } from './kb-api-mock.mjs';
+[%- endif %]
 
 const { values } = parseArgs({ options: { port: { type: 'string' } } });
 const port = Number(values.port ?? process.env.MOCK_API_PORT ?? '5200');
@@ -70,6 +76,20 @@ async function handle(req, res) {
     });
     return res.end();
   }
+
+[%- if app_kind == 'remote' and remote_preset == 'knowledge-base' %]
+  const kb = knowledgeBaseApi(
+    method,
+    path,
+    url.searchParams,
+    method === 'POST' ? await readJson(req) : {},
+  );
+  if (kb) {
+    const type = kb.status >= 400 ? 'application/problem+json' : 'application/json';
+    for (const [name, value] of Object.entries(kb.headers ?? {})) res.setHeader(name, value);
+    return send(res, kb.status, kb.body, type);
+  }
+[%- endif %]
 
   if (path === ITEMS && method === 'GET') {
     return send(

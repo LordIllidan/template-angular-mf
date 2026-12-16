@@ -1,0 +1,103 @@
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import type { ItemErrors, RejectedFact } from '../model/curation';
+
+/** Rejected facts with the ontology's reason; the curator accepts or dismisses each one. */
+@Component({
+  selector: '[[ selector_prefix ]]-rejected-fact-list',
+  imports: [MatButtonModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <ul class="queue" data-testid="rejected-facts">
+      @for (fact of facts(); track fact.id) {
+        <li class="item" data-testid="rejected-fact" [attr.aria-busy]="busy() === fact.id">
+          <h3 class="title">{{ fact.relations[0] ?? fact.entities[0] ?? fact.item }}</h3>
+          <p class="reason">Powód odrzucenia: {{ fact.reason }}</p>
+          @if (fact.entities.length > 0) {
+            <p class="detail">Encje: {{ fact.entities.join(', ') }}</p>
+          }
+          @if (fact.relations.length > 1) {
+            <p class="detail">Relacje: {{ fact.relations.join('; ') }}</p>
+          }
+          @if (errors().get(fact.id); as error) {
+            <p class="error" role="alert" data-testid="fact-error">{{ error }}</p>
+          }
+          <div class="actions">
+            <button
+              mat-flat-button
+              type="button"
+              data-testid="accept-fact"
+              [disabled]="busy() !== null"
+              (click)="accept.emit(fact.id)"
+            >
+              Akceptuj
+            </button>
+            <button
+              mat-stroked-button
+              type="button"
+              data-testid="dismiss-fact"
+              [disabled]="busy() !== null"
+              (click)="dismiss.emit(fact.id)"
+            >
+              Odrzuć
+            </button>
+          </div>
+        </li>
+      } @empty {
+        <li class="empty" data-testid="no-rejected-facts">
+          Brak odrzuconych faktów do przejrzenia.
+        </li>
+      }
+    </ul>
+  `,
+  styles: `
+    .queue {
+      display: grid;
+      gap: 12px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .item {
+      padding: 12px 16px;
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: 12px;
+    }
+
+    .title {
+      margin: 0;
+      font: var(--mat-sys-title-small);
+      overflow-wrap: anywhere;
+    }
+
+    .reason,
+    .detail {
+      margin: 4px 0;
+      font: var(--mat-sys-body-small);
+      color: var(--mat-sys-on-surface-variant);
+      overflow-wrap: anywhere;
+    }
+
+    .error {
+      color: var(--mat-sys-error);
+      overflow-wrap: anywhere;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+  `,
+})
+export class RejectedFactList {
+  readonly facts = input.required<readonly RejectedFact[]>();
+  /** Error messages of failed decisions, by fact id. */
+  readonly errors = input<ItemErrors>(new Map());
+  /** Id of the fact whose decision is in flight (all buttons are disabled meanwhile). */
+  readonly busy = input<number | null>(null);
+  readonly accept = output<number>();
+  readonly dismiss = output<number>();
+}

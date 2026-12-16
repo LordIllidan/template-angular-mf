@@ -1,0 +1,26 @@
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { highlight } from '../text/highlight';
+
+/** Text with the search terms marked (<mark>), rendered through bindings only (no innerHTML). */
+@Component({
+  selector: '[[ selector_prefix ]]-highlighted-text',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `@for (segment of segments(); track $index) {
+    @if (segment.match) {
+      <mark class="match">{{ segment.text }}</mark>
+    } @else {
+      <span>{{ segment.text }}</span>
+    }
+  }`,
+  styles: `
+    .match {
+      background: var(--mat-sys-tertiary-container);
+      color: var(--mat-sys-on-tertiary-container);
+    }
+  `,
+})
+export class HighlightedText {
+  readonly text = input.required<string>();
+  readonly terms = input<readonly string[]>([]);
+  protected readonly segments = computed(() => highlight(this.text(), this.terms()));
+}
