@@ -1,6 +1,10 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 // Knowledge-base screens against scripts/kb-api-mock.mjs (fixed graph, see its header for error cases).
+
+/** The subject/object button of a fact (evidence passages may mention other entities too). */
+const entityButton = (page: Page, name: string) =>
+  page.getByRole('button', { name: `Pokaż sąsiedztwo: ${name}` });
 
 test.describe('wyszukiwarka', () => {
   test('answers with citations that lead to the hits', async ({ page }) => {
@@ -33,7 +37,7 @@ test.describe('eksplorator grafu', () => {
 
     await expect(page.getByTestId('seeds')).toContainText('Anna Kowalska (Osoba)');
     const facts = page.getByTestId('fact-list').getByTestId('fact');
-    await expect(facts.filter({ hasText: 'Beta S.A.' })).toContainText(
+    await expect(facts.filter({ has: entityButton(page, 'Beta S.A.') })).toContainText(
       'od 2018-01-01 do 2021-02-28',
     );
     await expect(facts.first().getByTestId('evidence')).toContainText('Kadry Acme Polska');
@@ -54,8 +58,8 @@ test.describe('eksplorator grafu', () => {
     await page.getByRole('button', { name: 'Pokaż sąsiedztwo' }).click();
 
     const facts = page.getByTestId('fact-list').getByTestId('fact');
-    await expect(facts.filter({ hasText: 'Beta S.A.' })).toHaveCount(1);
-    await expect(facts.filter({ hasText: 'Acme Polska' })).toHaveCount(0);
+    await expect(facts.filter({ has: entityButton(page, 'Beta S.A.') })).toHaveCount(1);
+    await expect(facts.filter({ has: entityButton(page, 'Acme Polska') })).toHaveCount(0);
   });
 });
 
